@@ -1,6 +1,6 @@
 
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
+import { authLimited } from "@/lib/login-limit";
 import User from "@/lib/models/User";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -17,12 +17,12 @@ export async function POST(request) {
       );
     }
 
-    await connectDB();
+    if (await authLimited("login",email)) return Response.json({message:"Too many attempts. Try again later."},{status:429});
     const user = await User.findOne({
       email: email.toLowerCase().trim(),
     });
 
-    if (!user) {
+    if (!user || user.disabled) {
       return NextResponse.json(
         { success: false, message: "Invalid email or password." },
         { status: 401 }

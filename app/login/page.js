@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { returnPath } from "@/lib/return-path";
 
 export default function LoginPage() {
+  const [visible,setVisible] = useState(false);
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -78,7 +79,7 @@ export default function LoginPage() {
             </label>
 
             <input
-              type="password"
+              type={visible ? "text" : "password"}
               placeholder="Enter your password"
               id="password" required value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -87,6 +88,7 @@ export default function LoginPage() {
             />
           </div>
 
+          <button type="button" aria-pressed={visible} onClick={()=>setVisible(!visible)}>{visible ? "Hide password" : "Show password"}</button>
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <button
             type="submit" disabled={submitting}

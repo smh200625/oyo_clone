@@ -1,8 +1,11 @@
 
 "use client";
 
-import { hotelPhoto } from "@/lib/hotel-photo";
-import Image from "next/image";
+
+import HotelGallery from "@/app/components/HotelGallery";
+import Link from "next/link";
+import {roomOptions} from "@/lib/rooms.mjs";
+import Reviews from "@/app/components/Reviews";
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 
@@ -43,15 +46,20 @@ function HotelDetails() {
   const { id } = useParams();
   const router = useRouter();
   const params = useSearchParams();
+  const [saved,setSaved] = useState("");
+  const [availability,setAvailability]=useState(null);
+  const [related,setRelated]=useState([]);
   const [hotel, setHotel] = useState(null);
   const [mode, setMode] = useState("unavailable");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [rooms,setRooms] = useState(Number(params.get("rooms")) || 1);
+  const [roomCategory,setRoomCategory] = useState(params.get("roomCategory")==="Family"?"Family":"Classic");
   const [bookingError, setBookingError] = useState("");
   const [bookingLoading, setBookingLoading] = useState(false);
   const [checkIn, setCheckIn] = useState(params.get("checkIn") || "");
   const [checkOut, setCheckOut] = useState(params.get("checkOut") || "");
-  const [guests, setGuests] = useState(/^[1-6]$/.test(params.get("guests")) ? params.get("guests") : "1");
+  const [guests, setGuests] = useState(Number(params.get("guests"))>=1 && Number(params.get("guests"))<=72 ? params.get("guests") : "1");
   const today = hotelToday();
 
   useEffect(() => {
@@ -65,6 +73,7 @@ function HotelDetails() {
         }
 
         setHotel(data.hotel);
+        setRelated(data.related||[]);
         setMode(data.paymentMode);
       } catch (err) {
         console.error("Hotel details error:", err);
@@ -80,7 +89,18 @@ function HotelDetails() {
   }, [id]);
 
   const nights = stayNights(checkIn, checkOut);
-  const totalPrice = hotel ? Math.round(nights * hotel.price * 100) / 100 : 0;
+  useEffect(()=>{
+    if(!id || !nights || nights>30 || checkIn<today)return;
+    const controller=new AbortController();
+    const params=new URLSearchParams({hotel:id,checkIn,checkOut});
+    fetch("/api/availability?"+params,{signal:controller.signal}).then(r=>r.json()).then(data=>{
+      if(!controller.signal.aborted)setAvailability({key:[id,checkIn,checkOut].join("/"),categories:data.categories||[]});
+    }).catch(()=>{});
+    return ()=>controller.abort();
+  },[id,checkIn,checkOut,nights,today]);
+  const currentAvailability=availability?.key===[id,checkIn,checkOut].join("/")?availability.categories.find(c=>c.name===roomCategory):null;
+  const category=hotel?roomOptions(hotel).find(room=>room.name===roomCategory):null;
+  const totalPrice = hotel ? Math.round(nights * rooms * (category.nightlyPaise/100) * 100) / 100 : 0;
 
   async function handleBooking(event) {
     event.preventDefault();
@@ -98,10 +118,10 @@ function HotelDetails() {
       const response = await fetch(online ? "/api/payments/create-order" : "/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ hotelId: id, checkIn, checkOut, guests: Number(guests) }),
+        body: JSON.stringify({ hotelId: id, checkIn, checkOut, rooms, roomCategory, guests: Number(guests) }),
       });
       if (response.status === 401) {
-        const stay = new URLSearchParams({ checkIn, checkOut, guests });
+        const stay = new URLSearchParams({ checkIn, checkOut, guests, rooms, roomCategory });
         router.push("/login?" + new URLSearchParams({ next: `/hotel/${id}?${stay}` }));
         return;
       }
@@ -190,15 +210,19 @@ function HotelDetails() {
           </span>
         </div>
 
+        <button className="mb-3 text-teal-800 underline" onClick={async ()=>{
+          try {
+            const response=await fetch("/api/profile",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"save",hotel:id})});
+            setSaved(response.ok?"Saved to your profile.":response.status===401?"Sign in to save this stay.":"Unable to save stay.");
+          } catch {setSaved("Unable to save stay.");}
+        }}>Save this stay</button><span role="status" className="ml-3">{saved}</span>
         {/* Hotel Image */}
         <div className="overflow-hidden rounded-2xl shadow-md">
-          <Image unoptimized width={1200} height={650}
-            src={hotelPhoto(hotel.images?.[0])}
-            alt={hotel.name}
-            className="h-72 w-full object-cover md:h-[450px]"
-          />
+          <HotelGallery hotel={hotel} />
         </div>
 
+        <Reviews hotel={id} />
+        {related.length>0 && <section className="my-5"><h2 className="text-xl font-semibold">More stays in {hotel.city}</h2><nav className="mt-3 flex flex-wrap gap-4">{related.map(h=><Link key={h._id} href={"/hotel/"+h._id+"?"+params} className="text-teal-800 underline">{h.name} · ₹{h.price}</Link>)}</nav></section>}
         {/* Hotel Information */}
         <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-3">
 
@@ -282,6 +306,10 @@ function HotelDetails() {
                 />
               </div>
 
+              <label className="mb-4 block">Room category<select className="block w-full rounded border p-3" value={roomCategory} onChange={e=>setRoomCategory(e.target.value)}><option>Classic</option><option>Family</option></select></label>
+              <label className="mb-4 block">Rooms<input className="block w-full rounded border p-3" type="number" min="1" max="6" required value={rooms} onChange={e=>setRooms(Number(e.target.value))} /></label>
+              {currentAvailability && <p className="mb-3 text-sm">{currentAvailability.available} rooms available · sleeps {currentAvailability.capacity} per room</p>}
+              <p className="mb-4 text-sm">Cancel through the check-in date. Online refunds require review.</p>
               {/* Guests */}
               <div className="mb-5">
                 <label htmlFor="guests" className="mb-2 block text-sm font-semibold text-gray-700">
@@ -293,7 +321,7 @@ function HotelDetails() {
                   onChange={(e) => setGuests(e.target.value)}
                   className="w-full rounded-lg border border-gray-300 px-3 py-3 outline-none focus:border-teal-700"
                 >
-                  {[1, 2, 3, 4, 5, 6].map((number) => (
+                  {Array.from({length:Math.max(1,rooms)*category.capacity},(_,i)=>i+1).map((number) => (
                     <option key={number} value={number}>
                       {number} {number === 1 ? "Guest" : "Guests"}
                     </option>
@@ -306,7 +334,7 @@ function HotelDetails() {
                 <div className="mb-5 rounded-lg bg-gray-50 p-4">
                   <div className="flex justify-between text-sm text-gray-600">
                     <span>
-                      ₹{hotel.price} × {nights} nights
+                      ₹{category.nightlyPaise/100} × {rooms} room(s) × {nights} nights
                     </span>
 
                     <span>₹{totalPrice}</span>

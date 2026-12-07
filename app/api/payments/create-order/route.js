@@ -1,3 +1,4 @@
+import { allocate, InventoryConflict } from "@/lib/inventory";
 import Razorpay from "razorpay";
 import Booking from "@/lib/models/Booking";
 import { paymentMode, readBooking } from "@/lib/booking";
@@ -16,7 +17,13 @@ export async function POST(request) {
 
     const keyId = process.env.RAZORPAY_KEY_ID;
     const razorpay = new Razorpay({ key_id: keyId, key_secret: process.env.RAZORPAY_KEY_SECRET });
-    booking = await Booking.create({ ...fields, paymentMethod: "razorpay" });
+    const allocated = await allocate(fields, hotel, "razorpay");
+    if (allocated.reused) {
+      const prior = allocated.booking;
+      if (!prior.razorpayOrderId) return Response.json({ message: "An order is being prepared. Retry shortly." }, { status: 409 });
+      return Response.json({ success: true, bookingId: prior.id, orderId: prior.razorpayOrderId, amount: prior.amountPaise, currency: "INR", keyId, hotelName: hotel.name });
+    }
+    booking = allocated.booking;
     const order = await razorpay.orders.create({
       amount: Math.round(fields.totalPrice * 100),
       currency: "INR",
@@ -24,6 +31,7 @@ export async function POST(request) {
       notes: { bookingId: booking.id },
     });
 
+    booking.paymentPhase = "awaiting_payment";
     booking.razorpayOrderId = order.id;
     await booking.save();
     return Response.json({
@@ -36,6 +44,7 @@ export async function POST(request) {
       hotelName: hotel.name,
     }, { status: 201 });
   } catch (error) {
+    if (error instanceof InventoryConflict) return Response.json({ message: error.message }, { status: 409 });
     console.error("Create payment order:", error);
     if (booking) {
       await Booking.deleteOne({ _id: booking._id, razorpayOrderId: null }).catch(console.error);

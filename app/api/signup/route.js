@@ -1,6 +1,6 @@
 
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
+import { authLimited } from "@/lib/login-limit";
 import User from "@/lib/models/User";
 import bcrypt from "bcryptjs";
 
@@ -35,7 +35,7 @@ export async function POST(request) {
       );
     }
 
-    await connectDB();
+    if (await authLimited("signup",email)) return Response.json({message:"Too many attempts. Try again later."},{status:429});
     await User.init();
 
     // Check if user already exists

@@ -11,6 +11,9 @@ import { hotelToday } from "@/lib/stay";
 export default function MyBookings() {
   const router = useRouter();
 
+  const [tab,setTab]=useState("All");
+  const [notice,setNotice]=useState("");
+  const [confirmId,setConfirmId]=useState(null);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -88,12 +91,7 @@ export default function MyBookings() {
   }
 
   async function handleCancel(bookingId) {
-    const confirmCancel = window.confirm(
-      "Are you sure you want to cancel this booking? Cancellation does not automatically refund a successful payment."
-    );
-
-    if (!confirmCancel) return;
-
+    setConfirmId(null);
     setCancellingId(bookingId);
 
     try {
@@ -108,16 +106,16 @@ export default function MyBookings() {
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        alert(data.message || "Unable to cancel booking.");
+        setNotice(data.message || "Unable to cancel booking.");
         return;
       }
 
-      alert("Booking cancelled successfully!");
+      setNotice("Booking cancelled successfully!");
 
       await refreshBookings();
     } catch (err) {
       console.error("Cancellation error:", err);
-      alert("Something went wrong. Please try again.");
+      setNotice("Something went wrong. Please try again.");
     } finally {
       setCancellingId(null);
     }
@@ -137,6 +135,7 @@ export default function MyBookings() {
     <main className="flex-1 bg-gray-50 px-6 py-12 md:px-12">
       <div className="mx-auto max-w-6xl">
 
+        <p role="status">{notice}</p>
         {/* Page Heading */}
         <div className="mb-10">
           <h1 className="text-3xl font-bold text-gray-800">
@@ -182,10 +181,11 @@ export default function MyBookings() {
           </div>
         )}
 
+        <nav aria-label="Booking filters" className="my-5 flex flex-wrap gap-4">{["All","Upcoming","Previous","Cancelled"].map(value=><button key={value} aria-pressed={tab===value} className={tab===value?"font-bold underline":""} onClick={()=>setTab(value)}>{value}</button>)}</nav>
         {/* Booking Cards */}
         <div className="grid grid-cols-1 gap-6">
 
-          {bookings.map((booking) => (
+          {bookings.filter(b=>tab==="All" || (tab==="Cancelled" ? b.status==="cancelled" : b.status!=="cancelled" && (tab==="Previous" ? b.checkOut.slice(0,10)<=hotelToday() : b.checkOut.slice(0,10)>hotelToday()))).map((booking) => (
             <div
               key={booking._id}
               className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm md:flex"
@@ -270,6 +270,8 @@ export default function MyBookings() {
                   </p>
                 </div>
 
+                {booking.paymentPhase && <p>Online checkout · {booking.paymentPhase.replaceAll("_"," ")}</p>}
+                {booking.refundStatus && <p className="mt-4">Test refund · {booking.refundStatus} · ₹{booking.refundPaise/100}</p>}
                 {/* Payment Information */}
                 <div className="mt-5 rounded-lg bg-gray-50 p-4">
 
@@ -334,10 +336,17 @@ export default function MyBookings() {
 
                 </div>
 
+                <a className="my-3 block text-teal-800 underline" download={"StayRoute-"+booking._id+".txt"} href={"data:text/plain;charset=utf-8,"+encodeURIComponent(["StayRoute reservation",booking.propertyName || booking.hotel?.name || "Hotel",booking._id,formatDate(booking.checkIn)+" – "+formatDate(booking.checkOut),booking.status,"INR "+booking.totalPrice,booking.paymentStatus].join("\n"))}>Download booking confirmation</a>
+                {booking.status==="confirmed" && booking.checkOut.slice(0,10)<=hotelToday() && <form className="demo-form" onSubmit={async e=>{
+                  e.preventDefault();const fields=new FormData(e.currentTarget);
+                  try {const r=await fetch("/api/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({booking:booking._id,rating:Number(fields.get("rating")),text:fields.get("text")})});
+                  const result=await r.json();setNotice(r.ok?"Review submitted.":result.message);}catch{setNotice("Unable to submit review.");}
+                }}><label>Rating<input name="rating" type="number" required min="1" max="5" /></label><label>Your review<input name="text" required maxLength="1200"/></label><button>Submit verified review</button></form>}
+                {confirmId===booking._id && <section aria-label="Confirm cancellation" className="my-3 rounded bg-amber-50 p-4"><p>Cancel this stay? Online payments require refund review.</p><button onClick={()=>handleCancel(booking._id)}>Confirm cancellation</button> · <button onClick={()=>setConfirmId(null)}>Keep booking</button></section>}
                 {/* Cancel Booking Button */}
                 {booking.status === "confirmed" && booking.checkIn.slice(0, 10) >= hotelToday() && (
                   <button
-                    onClick={() => handleCancel(booking._id)}
+                    onClick={() => setConfirmId(booking._id)}
                     disabled={cancellingId === booking._id}
                     className="mt-5 rounded-lg border border-teal-800 px-5 py-2 font-semibold text-teal-800 transition hover:bg-teal-800 hover:text-white disabled:opacity-50"
                   >

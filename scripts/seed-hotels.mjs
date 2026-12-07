@@ -1,3 +1,5 @@
+import { seedFixtures } from "./portfolio-fixtures.mjs";
+import { demoHotels } from "../lib/catalog.mjs";
 import mongoose from "mongoose";
 import Hotel from "../lib/models/Hotel.js";
 
@@ -44,9 +46,10 @@ if (!process.env.MONGODB_URI) throw new Error("Set MONGODB_URI in .env.local.");
 
 try {
   await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
-  for (const hotel of sampleHotels) {
+  for (const hotel of [...sampleHotels, ...demoHotels]) {
     await Hotel.updateOne({ name: hotel.name, city: hotel.city }, { $setOnInsert: hotel }, { upsert: true });
   }
+  if(process.env.SEED_PORTFOLIO_FIXTURES==="true")await seedFixtures(Hotel);
   console.log("Sample catalog is ready.");
 } finally {
   await mongoose.disconnect();

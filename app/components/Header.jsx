@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 
 export default function Header() {
   const router = useRouter();
+  const [message,setMessage]=useState("");
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -42,11 +43,11 @@ export default function Header() {
         router.replace("/");
         router.refresh();
       } else {
-        alert("Logout failed. Please try again.");
+        setMessage("Logout failed. Please try again.");
       }
     } catch (error) {
       console.error("Logout error:", error);
-      alert("Unable to logout. Please try again.");
+      setMessage("Unable to logout. Please try again.");
     }
   }
 
@@ -60,11 +61,14 @@ export default function Header() {
 
       {/* Navigation */}
       <nav className="flex flex-wrap items-center gap-6 text-gray-700">
+        <Link href="/demo" className="font-medium text-teal-800">Try demo</Link>
 
         {!loading && (
           user ? (
             <div className="flex flex-wrap items-center gap-5">
 
+              <Link href="/profile">Profile & saved stays</Link>
+              {user.role === "admin" && <Link href="/admin">Administration</Link>}
               {/* My Bookings */}
               <Link
                 href="/my-bookings"
@@ -98,6 +102,7 @@ export default function Header() {
         )}
 
       </nav>
+      {message && <p role="alert">{message}</p>}
     </header>
   );
 }

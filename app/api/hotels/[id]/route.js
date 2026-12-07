@@ -40,6 +40,7 @@ export async function GET(request, { params }) {
       success: true,
       hotel,
       paymentMode: paymentMode(),
+      related: await Hotel.find({city:hotel.city,isAvailable:true,_id:{$ne:hotel._id}}).sort({price:1}).limit(3).select("name price").lean(),
     });
   } catch (error) {
     console.error("Get hotel details error:", error);
