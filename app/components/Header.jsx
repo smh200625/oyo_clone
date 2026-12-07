@@ -60,6 +60,7 @@ export default function Header() {
 
       {/* Navigation */}
       <nav className="flex flex-wrap items-center gap-6 text-gray-700">
+        <Link href="/demo" className="font-medium text-teal-800">Try demo</Link>
 
         {!loading && (
           user ? (
