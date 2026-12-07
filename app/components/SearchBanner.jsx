@@ -43,12 +43,12 @@ export default function SearchBanner({ destination = "", checkIn = "", checkOut 
             Check-out
             <input className={field} type="date" name="checkOut" defaultValue={checkOut} />
           </label>
-          <label className="grid gap-1 text-sm font-medium">
-            Guests
-            <select className={field} name="guests" defaultValue={guests}>
+          <div className="grid gap-1 text-sm font-medium">
+            <label htmlFor="search-guests">Guests</label>
+            <select id="search-guests" className={field} name="guests" defaultValue={guests}>
               {[1, 2, 3, 4, 5, 6].map((count) => <option key={count}>{count}</option>)}
             </select>
-          </label>
+          </div>
           <button className="rounded-lg bg-teal-800 px-6 py-3 font-semibold text-white hover:bg-teal-900">Search hotels</button>
           {error && <p role="alert" className="text-sm text-red-700 md:col-span-full">{error}</p>}
         </form>
