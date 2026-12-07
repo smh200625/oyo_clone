@@ -12,3 +12,9 @@
 Deployment requires access to your Vercel and Atlas projects. No verified public URL has been recorded.
 
 For fictional historical examples in stayroute_portfolio, set SEED_PORTFOLIO_FIXTURES=true only for the operator's seed command. This adds a fictional account with a random unknown password, completed demonstration bookings, reviews and explicitly marked sample payments. Simulated sample payments are excluded from verified-payment totals. To observe checkout attempts as well as captures, subscribe to payment.authorized and payment.failed.
+
+### Map services
+
+Deploy on HTTPS, run the seed once, verify the hotels collection has its location 2dsphere index, then test both a denied permission and a granted permission on /nearby. No map keys or paid services are required. GEOCODER_BASE_URL optionally selects another Nominatim-compatible endpoint. The built-in public geocoder is limited globally to one outbound lookup per 1.2 seconds; address searches require explicit submission. Maintain OpenStreetMap attribution, normal browser tile caching and origin referrers. Do not use tile downloads or offline prefetch. Public tile, geocoding and Overpass services have no availability guarantee. Review provider capacity before increasing traffic.
+
+Provider policies: https://operations.osmfoundation.org/policies/tiles/ and https://operations.osmfoundation.org/policies/nominatim/

@@ -43,3 +43,6 @@ body {
 .demo-form input,.demo-form select {min-width:0;background:white;border:1px solid #9caeaa;border-radius:.4rem;padding:.65rem;}
 .demo-action {background:#115e59;color:white;border-radius:.5rem;padding:.75rem 1.25rem;}
 .demo-action:disabled {opacity:.6;}
+.geo-map { height:clamp(280px,48vh,560px); width:100%; border-radius:.75rem; background:#e5ebe9; z-index:0; }
+.geo-price,.geo-pin {display:grid;place-items:center;border:2px solid white;border-radius:1rem;background:#115e59;color:white;font-weight:700;box-shadow:0 2px 6px #0004;}
+.geo-pin {background:#9a3412;}

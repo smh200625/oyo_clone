@@ -22,3 +22,15 @@
 Use JSON for mutations. Dates are YYYY-MM-DD and the checkout day is excluded. Input errors return 400. Authentication and role errors return 401 and 403. Inventory, state and duplicate conflicts return 409. Rate limits return 429.
 
 GET /api/availability?hotel=ID&checkIn=YYYY-MM-DD&checkOut=YYYY-MM-DD returns both room categories, date-specific available rooms, capacities and nightly paise rates. Admin PATCH also accepts an authorized cancellation by booking ID or a customer account status change. The administrator's identity is retained with the change.
+
+### POST /api/location
+
+| Action | Input | Output |
+|---|---|---|
+| search | origin [lng,lat], radius 1/5/10/25/50 km, optional bounds [west,south,east,north], catalog filters as URL-encoded text | Page, total, hotels with distanceMeters and optional availability |
+| nearest | origin and radius | Single closest published property within range |
+| reverse | origin | Approximate locality and city from Nominatim |
+| address | Property address, authenticated administrator | Up to five geocoded candidates |
+| places | Published hotel ID | Named attractions, transit, restaurants and services with straight-line distances |
+
+Invalid coordinates or query limits return 400. Throttled requests return 429. Provider outages return 503. Responses use private, no-store. A wide or dateline-crossing viewport requires zooming in.
