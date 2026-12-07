@@ -22,7 +22,7 @@ export async function POST(request) {
       email: email.toLowerCase().trim(),
     });
 
-    if (!user) {
+    if (!user || user.disabled) {
       return NextResponse.json(
         { success: false, message: "Invalid email or password." },
         { status: 401 }

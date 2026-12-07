@@ -53,7 +53,7 @@ try {
   page.on("dialog", dialog=>dialog.accept());
   await button("Cancel Booking").click();
   await button("Confirm cancellation").click();
-  await page.getByText("Cancelled",{exact:true}).waitFor();
+  await page.locator("span").filter({hasText:/^Cancelled$/}).waitFor();
   await screenshot("customer-dashboard");
   await button("Logout").click();
   await page.getByRole("link",{name:"Login / Signup"}).waitFor();

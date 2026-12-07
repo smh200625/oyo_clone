@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 
 const origin=process.env.TEST_ORIGIN;
@@ -45,5 +45,31 @@ try{
  assert.equal((await call("/api/admin","GET",undefined,demo)).status,401);
  const refund=await call("/api/demo","POST",{action:"cancel",reference},demo);
  assert.equal(refund.data.bookings[0].refundPaise,refund.data.bookings[0].amountPaise);
+ // Exercise privileged paths only on accounts created inside this disposable test database.
+ const accountData=await call("/api/profile","GET",undefined,guest);
+ await db.collection("users").updateOne({_id:new mongoose.Types.ObjectId(accountData.data._id)},{$set:{role:"admin"}});
+ assert.equal((await call("/api/admin","GET",undefined,guest)).status,200);
+ assert.equal((await call("/api/admin","PATCH",{id:hotel,price:2310,isAvailable:true},guest)).status,200);
+ assert.equal((await db.collection("hotels").findOne({_id:new mongoose.Types.ObjectId(hotel)})).audit.at(-1).price,2310);
+ assert.equal((await call("/api/profile","PATCH",{action:"save",hotel},guest)).status,200);
+ assert.equal((await call("/api/profile","GET",undefined,guest)).data.wishlist[0]._id,hotel);
+ assert.equal((await call("/api/reviews","POST",{booking:bookingId,rating:5,text:"Great stay"},guest)).status,403);
+ const prior=await db.collection("bookings").insertOne({user:new mongoose.Types.ObjectId(accountData.data._id),hotel:new mongoose.Types.ObjectId(hotel),status:"confirmed",checkOut:new Date("2020-01-02")});
+ const review={booking:String(prior.insertedId),rating:4,text:"Verified integration stay"};
+ assert.equal((await call("/api/reviews","POST",review,guest)).status,201);
+ assert.equal((await call("/api/reviews","POST",review,guest)).status,409);
+ assert.equal((await call("/api/reviews?hotel="+hotel)).data.rating,4);
+ if(process.env.RAZORPAY_WEBHOOK_SECRET){
+   const order="order_"+randomUUID();
+   await db.collection("bookings").insertOne({razorpayOrderId:order,amountPaise:9900,totalPrice:99,status:"pending",paymentStatus:"pending"});
+   async function send(amount,valid=true){
+     const body=JSON.stringify({event:"payment.captured",payload:{payment:{entity:{id:"pay_fixture",status:"captured",order_id:order,currency:"INR",amount}}}});
+     const sig=createHmac("sha256",process.env.RAZORPAY_WEBHOOK_SECRET).update(body).digest("hex");
+     return (await fetch(origin+"/api/payments/webhook",{method:"POST",headers:{"x-razorpay-signature":valid?sig:"invalid"},body})).status;
+   }
+   assert.equal(await send(9900,false),401);assert.equal(await send(100),409);
+   assert.equal(await send(9900),204);assert.equal(await send(9900),204);
+ }
+ console.log("PASS administrator audit, saved stays, verified reviews, duplicate reviews and configured webhook checks");
  console.log("PASS real final-room race, owner cancellation, inventory release, filters, CSRF, RBAC, demo isolation, idempotent checkout and simulated refund");
 }finally{await mongoose.disconnect();}

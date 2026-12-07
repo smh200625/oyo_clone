@@ -1,10 +1,28 @@
 # StayRoute
 
-StayRoute is a Next.js and MongoDB hotel booking app. Visitors can search by city, area or hotel name, carry stay dates and guest count into checkout, and manage reservations after signing in.
+[Demo access](#demo-access) · [Screenshots](docs/screenshots/) · [Features](#features) · [Architecture](docs/ARCHITECTURE.md) · [API documentation](docs/API.md) · [Installation](#installation)
 
-## Run locally
+![StayRoute desktop homepage](docs/screenshots/desktop-home.jpg)
 
-Use Node.js 22 or later and a running MongoDB instance. From the repository root:
+![Next.js](https://img.shields.io/badge/Next.js-16-black) ![React](https://img.shields.io/badge/React-19-087ea4) ![MongoDB](https://img.shields.io/badge/Database-MongoDB-116149) ![Node.js](https://img.shields.io/badge/Node.js-24-355d37)
+
+StayRoute is an independent hotel-booking portfolio application built with Next.js, React, Tailwind CSS, MongoDB, Mongoose, bcrypt, JWTs and Razorpay test checkout. It demonstrates how to connect discovery, date-specific inventory, payment verification and cancellation while giving interviewers a private way to try the application.
+
+## Demo access
+
+On a running deployment choose **Try demo** and select customer or restricted admin. Choose a hotel, enter dates, simulate a payment, download a confirmation and cancel for a simulated refund. Demo records expire after four hours. No personal data or payment credentials are required. A verified public deployment link is pending.
+
+## Features
+
+- Search by city, address, amenity, rating or price. Carry dates, room count and guests through to checkout.
+- Check room capacity and availability by night. Concurrent bookings are arbitrated by a unique room-night index.
+- Manage a profile, save properties, review completed stays, download confirmations and cancel eligible reservations.
+- Manage hotel listings and room configuration, inspect customer and booking activity, and reconcile test payments through protected administration.
+- Browse 43 fictional listings with the seed dataset. Re-running the seed preserves existing records.
+
+## Installation
+
+Use Node.js 24, Git and local MongoDB or Atlas. Check out production-ready-upgrade.
 
 ```sh
 npm ci
@@ -12,37 +30,38 @@ cp .env.example .env.local
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-Paste the generated value into `JWT_SECRET` in `.env.local` and set `MONGODB_URI` for your local or Atlas database. Then run:
+Set JWT_SECRET to the generated value and MONGODB_URI to your database URI. Set ALLOW_PAY_AT_PROPERTY=true for local property reservations. For optional simulated historical fixtures, choose a dedicated database named stayroute_portfolio and set SEED_PORTFOLIO_FIXTURES=true.
 
 ```sh
 npm run seed
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The seed command adds three fictional listings. The supplied configuration enables pay at property for local testing.
+Open http://localhost:3000. Run npm test, npm run lint and npm run build to verify changes. For a local production build run npm start after building. Configure online checkout and HTTPS webhooks using the [deployment instructions](docs/DEPLOYMENT.md).
 
-## Test the booking flow
+## Architecture
 
-1. Search for Pune, choose two future dates and select the guest count.
-2. Open the listing and check that the dates, guests and total are carried through.
-3. Start a reservation, create an account and sign in. The app returns you to the selected hotel and dates.
-4. Reserve the room and check the confirmation and payment method in **My Bookings**.
-5. Cancel the reservation through the check-in date and verify its updated status.
+```mermaid
+flowchart TD
+  Guest --> Pages[Next.js application]
+  Pages --> API[API handlers]
+  API --> Catalog[Catalog and inventory]
+  API --> Private[Private demo sessions]
+  Catalog --> DB[(MongoDB)]
+  Private --> DB
+  API --> Gateway[Razorpay test mode]
+  Gateway --> API
+```
 
-Run `npm run lint` and `npm run build` before opening a pull request.
+| Directory | Responsibility |
+|---|---|
+| app/ | Pages, API routes, customer and administrator UI |
+| lib/ | MongoDB models, booking and refund services, filtering, session and authorization |
+| scripts/ | Non-destructive catalog and optional fixture seeds |
+| tests/ | Unit, integration and Chromium journeys |
+| docs/ | Architecture, API, database, deployment, test evidence and interview material |
+| .github/workflows/ | CI checks with disposable MongoDB |
 
-## Razorpay checkout
+See the [implementation report](docs/IMPLEMENTATION_STATUS.md), [schema](docs/DATABASE.md), [security boundaries](docs/SECURITY.md), [case study](docs/CASE_STUDY.md), [test instructions](docs/TESTING.md), [demo script](docs/DEMO_SCRIPT.md) and [interview guide](docs/INTERVIEW_GUIDE.md).
 
-Set test-mode `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` to switch checkout to Razorpay. Turn on automatic capture and configure a `payment.captured` webhook at `/api/payments/webhook` on your HTTPS deployment. Set `RAZORPAY_WEBHOOK_SECRET` to the webhook's signing secret. Set these variables through your deployment environment and keep them out of Git.
-
-A reservation becomes paid and confirmed after a matching INR payment is captured for its order and total. Checkout verification and webhook deliveries can safely confirm the same payment. Cancellation changes the reservation status. Process any applicable Razorpay refund separately.
-
-This catalog uses a listing-level availability flag. Date and guest fields carry into a reservation, and live room inventory is outside the current catalog model.
-
-## Production startup
-
-Set the production environment variables on the host, install dependencies with `npm ci`, run `npm run build`, then launch with `npm start`. Terminate HTTPS at the hosting platform or reverse proxy. Configure the Atlas project to accept connections from the application host. Use a dedicated database and signing secret.
-
-Use `GET /api/ready` for the readiness probe. It returns 200 when the database responds and the required booking configuration is present, or 503 otherwise. For online checkout, validate a test-mode payment and webhook on the deployed HTTPS origin before switching to live keys.
-
-The three bundled hotel photographs come from the sample catalog's Unsplash URLs and illustrate the demo listings. Replace demo listing details and imagery with verified property information before accepting real reservations.
+Suggested GitHub description: Full-stack hotel booking portfolio with date-based inventory, isolated recruiter demos and test-mode payment reconciliation. Suggested topics: nextjs, mongodb, hotel-booking, razorpay, playwright.

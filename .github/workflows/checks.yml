@@ -15,3 +15,22 @@ jobs:
       - run: npm test
       - run: npm run lint
       - run: npm run build
+      - name: Prepare browser
+        run: npx playwright-core install --with-deps chromium
+      - name: Start disposable MongoDB
+        run: docker run -d --name stayroute-ci -p 127.0.0.1:27017:27017 mongo:7
+      - name: Verify database and browser journeys
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/stayroute_test_ci
+          JWT_SECRET: disposable-ci-signing-key-only
+          ALLOW_PAY_AT_PROPERTY: 'true'
+          RAZORPAY_WEBHOOK_SECRET: disposable-local-fixture
+          TEST_ORIGIN: http://127.0.0.1:3018
+        run: |
+          npm run seed
+          npm start -- --hostname 127.0.0.1 --port 3018 > /tmp/stayroute-ci.log 2>&1 &
+          for attempt in {1..30}; do curl -fsS "$TEST_ORIGIN/api/ready" && break; sleep 1; done
+          node tests/integration/flows.mjs
+          node tests/e2e/booking.mjs
+          node tests/e2e/demo.mjs
+          node tests/e2e/admin.mjs

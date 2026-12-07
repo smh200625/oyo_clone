@@ -1,3 +1,4 @@
+import { seedFixtures } from "./portfolio-fixtures.mjs";
 import { demoHotels } from "../lib/catalog.mjs";
 import mongoose from "mongoose";
 import Hotel from "../lib/models/Hotel.js";
@@ -48,6 +49,7 @@ try {
   for (const hotel of [...sampleHotels, ...demoHotels]) {
     await Hotel.updateOne({ name: hotel.name, city: hotel.city }, { $setOnInsert: hotel }, { upsert: true });
   }
+  if(process.env.SEED_PORTFOLIO_FIXTURES==="true")await seedFixtures(Hotel);
   console.log("Sample catalog is ready.");
 } finally {
   await mongoose.disconnect();

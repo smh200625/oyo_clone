@@ -31,6 +31,7 @@ export async function POST(request) {
       notes: { bookingId: booking.id },
     });
 
+    booking.paymentPhase = "awaiting_payment";
     booking.razorpayOrderId = order.id;
     await booking.save();
     return Response.json({

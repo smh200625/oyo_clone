@@ -19,3 +19,16 @@ test("calendar rejects invalid dates and counts leap days", () => {
   assert.equal(stayNights("2028-02-28","2028-03-01"),2);
   assert.equal(stayNights("2027-02-29","2027-03-01"),0);
 });
+
+import { listingFields } from "../../lib/listing.mjs";
+test("admin listing inputs accept catalog media and bound inventory",()=>{
+ const hotel={...demoHotels[0],inventory:5};
+ assert.equal(listingFields(hotel).inventory,5);
+ assert.throws(()=>listingFields({...hotel,inventory:-1}));
+ assert.throws(()=>listingFields({...hotel,images:["http://invalid.test/image"]}));
+});
+import { roomOptions } from "../../lib/rooms.mjs";
+test("legacy nightly prices and category overrides preserve integer paise",()=>{
+ assert.equal(roomOptions({price:1399.50})[0].nightlyPaise,139950);
+ assert.equal(roomOptions({price:1399.50,roomTypes:[{name:"Family",nightlyPaise:400000,capacity:3,inventory:1}]})[1].inventory,1);
+});

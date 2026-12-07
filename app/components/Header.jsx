@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 
 export default function Header() {
   const router = useRouter();
+  const [message,setMessage]=useState("");
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -42,11 +43,11 @@ export default function Header() {
         router.replace("/");
         router.refresh();
       } else {
-        alert("Logout failed. Please try again.");
+        setMessage("Logout failed. Please try again.");
       }
     } catch (error) {
       console.error("Logout error:", error);
-      alert("Unable to logout. Please try again.");
+      setMessage("Unable to logout. Please try again.");
     }
   }
 
@@ -101,6 +102,7 @@ export default function Header() {
         )}
 
       </nav>
+      {message && <p role="alert">{message}</p>}
     </header>
   );
 }

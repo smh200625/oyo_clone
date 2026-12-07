@@ -11,6 +11,7 @@ import { hotelToday } from "@/lib/stay";
 export default function MyBookings() {
   const router = useRouter();
 
+  const [tab,setTab]=useState("All");
   const [notice,setNotice]=useState("");
   const [confirmId,setConfirmId]=useState(null);
   const [bookings, setBookings] = useState([]);
@@ -180,10 +181,11 @@ export default function MyBookings() {
           </div>
         )}
 
+        <nav aria-label="Booking filters" className="my-5 flex flex-wrap gap-4">{["All","Upcoming","Previous","Cancelled"].map(value=><button key={value} aria-pressed={tab===value} className={tab===value?"font-bold underline":""} onClick={()=>setTab(value)}>{value}</button>)}</nav>
         {/* Booking Cards */}
         <div className="grid grid-cols-1 gap-6">
 
-          {bookings.map((booking) => (
+          {bookings.filter(b=>tab==="All" || (tab==="Cancelled" ? b.status==="cancelled" : b.status!=="cancelled" && (tab==="Previous" ? b.checkOut.slice(0,10)<=hotelToday() : b.checkOut.slice(0,10)>hotelToday()))).map((booking) => (
             <div
               key={booking._id}
               className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm md:flex"
@@ -268,6 +270,8 @@ export default function MyBookings() {
                   </p>
                 </div>
 
+                {booking.paymentPhase && <p>Online checkout · {booking.paymentPhase.replaceAll("_"," ")}</p>}
+                {booking.refundStatus && <p className="mt-4">Test refund · {booking.refundStatus} · ₹{booking.refundPaise/100}</p>}
                 {/* Payment Information */}
                 <div className="mt-5 rounded-lg bg-gray-50 p-4">
 
