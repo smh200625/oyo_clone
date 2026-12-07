@@ -6,12 +6,11 @@ import bcrypt from "bcryptjs";
 
 export async function POST(request) {
   try {
-    await connectDB();
-
-    const { name, email, password } = await request.json();
+    const { name, email, password } = (await request.json().catch(() => null)) ?? {};
 
     // Validate required fields
-    if (!name || !email || !password) {
+    if (typeof name !== "string" || !name.trim() || name.trim().length > 100 ||
+        typeof email !== "string" || typeof password !== "string") {
       return NextResponse.json(
         { success: false, message: "All fields are required." },
         { status: 400 }
@@ -21,7 +20,7 @@ export async function POST(request) {
     // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (!emailRegex.test(email)) {
+    if (email.length > 254 || !emailRegex.test(email.trim())) {
       return NextResponse.json(
         { success: false, message: "Enter a valid email address." },
         { status: 400 }
@@ -29,12 +28,15 @@ export async function POST(request) {
     }
 
     // Check password length
-    if (password.length < 8) {
+    if (password.length < 8 || Buffer.byteLength(password) > 72) {
       return NextResponse.json(
-        { success: false, message: "Password must be at least 8 characters." },
+        { success: false, message: "Use a password of at least 8 characters and at most 72 bytes." },
         { status: 400 }
       );
     }
+
+    await connectDB();
+    await User.init();
 
     // Check if user already exists
     const existingUser = await User.findOne({
@@ -71,6 +73,9 @@ export async function POST(request) {
       { status: 201 }
     );
   } catch (error) {
+    if (error.code === 11000) {
+      return NextResponse.json({ success: false, message: "Email already registered." }, { status: 409 });
+    }
     console.error("Signup API error:", error);
 
     return NextResponse.json(

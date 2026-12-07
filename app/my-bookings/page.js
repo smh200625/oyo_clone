@@ -1,8 +1,11 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import Image from "next/image";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Header from "@/app/components/Header";
+import { hotelToday } from "@/lib/stay";
 
 export default function MyBookings() {
   const router = useRouter();
@@ -12,13 +15,16 @@ export default function MyBookings() {
   const [error, setError] = useState("");
   const [cancellingId, setCancellingId] = useState(null);
 
-  async function fetchBookings() {
-    try {
-      const response = await fetch("/api/bookings");
-      const data = await response.json();
+  const fetchBookings = useCallback(async () => {
+    const response = await fetch("/api/bookings");
+    return { response, data: await response.json() };
+  }, []);
+
+  const refreshBookings = useCallback(() => {
+    return fetchBookings().then(({ response, data }) => {
 
       if (response.status === 401) {
-        router.push("/login");
+        router.replace("/login?next=%2Fmy-bookings");
         return;
       }
 
@@ -28,20 +34,18 @@ export default function MyBookings() {
 
       setBookings(data.bookings);
       setError("");
-    } catch (err) {
-      console.error("Bookings error:", err);
+    }).catch(() => {
       setError("Unable to load your bookings. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }
+    }).finally(() => setLoading(false));
+  }, [fetchBookings, router]);
 
   useEffect(() => {
-    fetchBookings();
-  }, []);
+    void refreshBookings();
+  }, [refreshBookings]);
 
   function formatDate(date) {
     return new Date(date).toLocaleDateString("en-IN", {
+      timeZone: "UTC",
       day: "numeric",
       month: "long",
       year: "numeric",
@@ -109,7 +113,7 @@ export default function MyBookings() {
 
       alert("Booking cancelled successfully!");
 
-      await fetchBookings();
+      await refreshBookings();
     } catch (err) {
       console.error("Cancellation error:", err);
       alert("Something went wrong. Please try again.");
@@ -127,7 +131,9 @@ export default function MyBookings() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 px-6 py-12 md:px-12">
+    <>
+    <Header />
+    <main className="flex-1 bg-gray-50 px-6 py-12 md:px-12">
       <div className="mx-auto max-w-6xl">
 
         {/* Page Heading */}
@@ -140,6 +146,13 @@ export default function MyBookings() {
             Manage and view all your hotel reservations.
           </p>
         </div>
+
+        {bookings.some((booking) => booking.status === "pending" && booking.razorpayOrderId) && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-50 p-4 text-amber-950">
+            <p>If you completed an online payment, refresh your bookings to check for confirmation.</p>
+            <button className="font-semibold underline" onClick={refreshBookings}>Refresh bookings</button>
+          </div>
+        )}
 
         {/* Error Message */}
         {error && (
@@ -156,7 +169,7 @@ export default function MyBookings() {
             </h2>
 
             <p className="mt-2 text-gray-500">
-              You haven't booked any hotels yet.
+              You haven&apos;t booked any hotels yet.
             </p>
 
             <button
@@ -178,7 +191,7 @@ export default function MyBookings() {
             >
 
               {/* Hotel Image */}
-              <img
+              <Image unoptimized width={800} height={540}
                 src={
                   booking.hotel?.images?.[0] ||
                   "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800"
@@ -278,7 +291,9 @@ export default function MyBookings() {
                           booking.paymentStatus
                         )}`}
                       >
-                        {formatStatus(booking.paymentStatus)}
+                        {booking.paymentMethod === "property" && booking.paymentStatus === "pending"
+                          ? booking.status === "cancelled" ? "No payment due" : "Due at property"
+                          : formatStatus(booking.paymentStatus)}
                       </span>
                     </div>
 
@@ -288,9 +303,8 @@ export default function MyBookings() {
                       </p>
 
                       <p className="mt-2 font-semibold text-gray-800">
-                        {booking.razorpayPaymentId
-                          ? "Razorpay"
-                          : "Not Available"}
+                        {booking.paymentMethod === "property" ? "Pay at property"
+                          : booking.razorpayOrderId ? "Razorpay" : "Not recorded"}
                       </p>
                     </div>
 
@@ -323,7 +337,7 @@ export default function MyBookings() {
                 </div>
 
                 {/* Cancel Booking Button */}
-                {booking.status === "confirmed" && (
+                {booking.status === "confirmed" && booking.checkIn.slice(0, 10) >= hotelToday() && (
                   <button
                     onClick={() => handleCancel(booking._id)}
                     disabled={cancellingId === booking._id}
@@ -343,5 +357,6 @@ export default function MyBookings() {
 
       </div>
     </main>
+    </>
   );
 }

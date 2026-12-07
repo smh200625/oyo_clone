@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# StayRoute
 
-## Getting Started
+StayRoute is a Next.js and MongoDB hotel booking app. Visitors can search by city, area or hotel name, carry stay dates and guest count into checkout, and manage reservations after signing in.
 
-First, run the development server:
+## Run locally
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Use Node.js 22 or later and a running MongoDB instance. From the repository root:
+
+```sh
+npm ci
+cp .env.example .env.local
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Paste the generated value into `JWT_SECRET` in `.env.local` and set `MONGODB_URI` for your local or Atlas database. Then run:
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+```sh
+npm run seed
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open [http://localhost:3000](http://localhost:3000). The seed command adds three fictional listings. The supplied configuration enables pay at property for local testing.
 
-## Learn More
+## Test the booking flow
 
-To learn more about Next.js, take a look at the following resources:
+1. Search for Pune, choose two future dates and select the guest count.
+2. Open the listing and check that the dates, guests and total are carried through.
+3. Start a reservation, create an account and sign in. The app returns you to the selected hotel and dates.
+4. Reserve the room and check the confirmation and payment method in **My Bookings**.
+5. Cancel the reservation through the check-in date and verify its updated status.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Run `npm run lint` and `npm run build` before opening a pull request.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Razorpay checkout
 
-## Deploy on Vercel
+Set test-mode `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` to switch checkout to Razorpay. Turn on automatic capture and configure a `payment.captured` webhook at `/api/payments/webhook` on your HTTPS deployment. Set `RAZORPAY_WEBHOOK_SECRET` to the webhook's signing secret. Set these variables through your deployment environment and keep them out of Git.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+A reservation becomes paid and confirmed after a matching INR payment is captured for its order and total. Checkout verification and webhook deliveries can safely confirm the same payment. Cancellation changes the reservation status. Process any applicable Razorpay refund separately.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+This catalog uses a listing-level availability flag. Date and guest fields carry into a reservation, and live room inventory is outside the current catalog model.

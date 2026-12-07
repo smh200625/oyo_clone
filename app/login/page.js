@@ -3,47 +3,38 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { returnPath } from "@/lib/return-path";
 
 export default function LoginPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  
-const handleLogin = async (e) => {
-  e.preventDefault();
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  if (!email || !password) {
-    alert("Please enter your email and password.");
-    return;
-  }
-
-  try {
-    const response = await fetch("/api/login", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email,
-        password,
-      }),
-    });
-
-    const data = await response.json();
-
-    if (response.ok) {
-      alert("Login successful! Welcome, " + data.user.name);
-
-      window.location.href = "/";
-    } else {
-      alert(data.message || "Login failed.");
+  async function handleLogin(event) {
+    event.preventDefault();
+    setSubmitting(true);
+    setError("");
+    try {
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message);
+      const next = returnPath(new URLSearchParams(window.location.search).get("next"));
+      router.replace(next);
+      router.refresh();
+    } catch (error) {
+      setError(error.message || "Unable to connect. Please try again.");
+    } finally {
+      setSubmitting(false);
     }
-  } catch (error) {
-    console.error("Login error:", error);
-    alert("Unable to connect to the server. Please try again.");
   }
-};
-
 
   return (
     <main className="flex min-h-screen items-center
@@ -53,7 +44,7 @@ const handleLogin = async (e) => {
         bg-white p-8 shadow-lg">
 
         <Link href="/" className="text-3xl font-bold text-red-600">
-          OYO
+          StayRoute
         </Link>
 
         <h1 className="mt-8 text-3xl font-bold text-gray-800">
@@ -67,14 +58,14 @@ const handleLogin = async (e) => {
         <form onSubmit={handleLogin} className="mt-8 space-y-5">
 
           <div>
-            <label className="mb-2 block font-medium text-gray-700">
+            <label htmlFor="email" className="mb-2 block font-medium text-gray-700">
               Email Address
             </label>
 
             <input
               type="email"
               placeholder="Enter your email"
-              value={email}
+              id="email" required value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full rounded-lg border p-3
               text-gray-800 outline-none focus:border-red-500"
@@ -82,22 +73,23 @@ const handleLogin = async (e) => {
           </div>
 
           <div>
-            <label className="mb-2 block font-medium text-gray-700">
+            <label htmlFor="password" className="mb-2 block font-medium text-gray-700">
               Password
             </label>
 
             <input
               type="password"
               placeholder="Enter your password"
-              value={password}
+              id="password" required value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full rounded-lg border p-3
               text-gray-800 outline-none focus:border-red-500"
             />
           </div>
 
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <button
-            type="submit"
+            type="submit" disabled={submitting}
             className="w-full rounded-lg bg-red-600
             py-3 font-semibold text-white
             transition hover:bg-red-700"
@@ -108,9 +100,16 @@ const handleLogin = async (e) => {
         </form>
 
         <p className="mt-6 text-center text-gray-600">
-          Don't have an account?{" "}
+          Don&apos;t have an account?{" "}
           <Link
             href="/signup"
+              onClick={(event) => {
+                const next = new URLSearchParams(window.location.search).get("next");
+                if (next) {
+                  event.preventDefault();
+                  router.push("/signup?" + new URLSearchParams({ next: returnPath(next) }));
+                }
+              }}
             className="font-semibold text-red-600 hover:underline"
           >
             Sign Up

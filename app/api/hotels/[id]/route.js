@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Hotel from "@/lib/models/Hotel";
+import { paymentMode } from "@/lib/booking";
 import mongoose from "mongoose";
 
 export async function GET(request, { params }) {
@@ -38,6 +39,7 @@ export async function GET(request, { params }) {
     return NextResponse.json({
       success: true,
       hotel,
+      paymentMode: paymentMode(),
     });
   } catch (error) {
     console.error("Get hotel details error:", error);

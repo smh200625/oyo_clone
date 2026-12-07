@@ -7,17 +7,17 @@ import jwt from "jsonwebtoken";
 
 export async function POST(request) {
   try {
-    await connectDB();
+    const { email, password } = (await request.json().catch(() => null)) ?? {};
 
-    const { email, password } = await request.json();
-
-    if (!email || !password) {
+    if (typeof email !== "string" || !email.trim() || email.length > 254 ||
+        typeof password !== "string" || !password) {
       return NextResponse.json(
         { success: false, message: "Email and password are required." },
         { status: 400 }
       );
     }
 
+    await connectDB();
     const user = await User.findOne({
       email: email.toLowerCase().trim(),
     });

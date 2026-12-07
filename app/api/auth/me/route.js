@@ -1,40 +1,25 @@
 
-import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import jwt from "jsonwebtoken";
+import { connection, NextResponse } from "next/server";
+import { sessionUserId } from "@/lib/session";
 import connectDB from "@/lib/mongodb";
 import User from "@/lib/models/User";
 
 export async function GET() {
+  await connection();
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("token")?.value;
-
-    if (!token) {
-      return NextResponse.json(
-        { success: false, message: "Not logged in" },
-        { status: 401 }
-      );
-    }
-
-    const secret = process.env.JWT_SECRET;
-
-    if (!secret) {
-      throw new Error("JWT_SECRET is not configured.");
-    }
-
-    const decoded = jwt.verify(token, secret);
+    const userId = await sessionUserId();
+    if (!userId) return NextResponse.json({ success: false, message: "Please sign in." }, { status: 401 });
 
     await connectDB();
 
-    const user = await User.findById(decoded.userId).select(
+    const user = await User.findById(userId).select(
       "-password"
     );
 
     if (!user) {
       return NextResponse.json(
-        { success: false, message: "User not found" },
-        { status: 404 }
+        { success: false, message: "Please sign in again." },
+        { status: 401 }
       );
     }
 
@@ -47,9 +32,10 @@ export async function GET() {
       },
     });
   } catch (error) {
+    console.error("Load account:", error);
     return NextResponse.json(
-      { success: false, message: "Invalid or expired session" },
-      { status: 401 }
+      { success: false, message: "Unable to load account." },
+      { status: 500 }
     );
   }
 }

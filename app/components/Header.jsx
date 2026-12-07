@@ -3,8 +3,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 export default function Header() {
+  const router = useRouter();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -37,7 +39,8 @@ export default function Header() {
 
       if (response.ok && data.success) {
         setUser(null);
-        window.location.href = "/";
+        router.replace("/");
+        router.refresh();
       } else {
         alert("Logout failed. Please try again.");
       }
@@ -52,21 +55,11 @@ export default function Header() {
 
       {/* Logo */}
       <Link href="/">
-        <h1 className="text-3xl font-bold text-red-600">
-          OYO
-        </h1>
+        <span className="text-2xl font-bold tracking-tight text-teal-900">StayRoute</span>
       </Link>
 
       {/* Navigation */}
       <nav className="flex flex-wrap items-center gap-6 text-gray-700">
-
-        <div className="cursor-pointer hover:text-red-600">
-          Become a Member
-        </div>
-
-        <div className="cursor-pointer hover:text-red-600">
-          List Your Property
-        </div>
 
         {!loading && (
           user ? (

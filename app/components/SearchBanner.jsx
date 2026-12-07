@@ -1,76 +1,57 @@
-
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { hotelToday, stayNights, stayParams } from "@/lib/stay";
 
-export default function SearchBanner() {
-  const [destination, setDestination] = useState("");
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
+export default function SearchBanner({ destination = "", checkIn = "", checkOut = "", guests = "1" }) {
+  const router = useRouter();
+  const [error, setError] = useState("");
+  const field = "w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-slate-900";
 
-  function handleSearch() {
-    if (!destination || !checkIn || !checkOut) {
-      alert("Please fill in all search details.");
+  function search(event) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const checkIn = form.get("checkIn");
+    const checkOut = form.get("checkOut");
+    if ((checkIn || checkOut) && (checkIn < hotelToday() || !stayNights(checkIn, checkOut))) {
+      setError("Choose a check-in from today and a later check-out, or leave both dates blank.");
       return;
     }
-
-    if (checkOut <= checkIn) {
-      alert("Check-out must be after check-in.");
-      return;
-    }
-
-    alert(
-      `Searching hotels in ${destination}\nCheck-in: ${checkIn}\nCheck-out: ${checkOut}`
-    );
+    const params = stayParams({ checkIn, checkOut, guests: form.get("guests") });
+    const destination = form.get("destination").trim();
+    if (destination) params.set("q", destination);
+    setError("");
+    router.push("/?" + params + "#hotels");
   }
 
   return (
-    <section className="bg-red-600 px-6 py-20 text-center text-white">
-
-      <h1 className="mb-4 text-4xl font-bold">
-        Find Your Perfect Stay
-      </h1>
-
-      <p className="mb-10 text-lg">
-        Discover comfortable and affordable hotels
-        across India.
-      </p>
-
-      <div className="mx-auto flex max-w-5xl flex-wrap
-        items-center justify-center gap-3 rounded-xl
-        bg-white p-5 shadow-lg">
-
-        <input
-          type="text"
-          placeholder="Enter City or Location"
-          value={destination}
-          onChange={(e) => setDestination(e.target.value)}
-          className="min-w-0 flex-1 rounded-lg border
-          p-4 text-gray-800 outline-none"
-        />
-
-        <input
-          type="date"
-          value={checkIn}
-          onChange={(e) => setCheckIn(e.target.value)}
-          className="rounded-lg border p-4 text-gray-700"
-        />
-
-        <input
-          type="date"
-          value={checkOut}
-          onChange={(e) => setCheckOut(e.target.value)}
-          className="rounded-lg border p-4 text-gray-700"
-        />
-
-        <button
-          onClick={handleSearch}
-          className="rounded-lg bg-red-600 px-8 py-4
-          font-semibold text-white hover:bg-red-700"
-        >
-          Search
-        </button>
-
+    <section className="bg-teal-950 px-5 py-14 text-white md:py-20">
+      <div className="mx-auto max-w-6xl">
+        <h1 className="max-w-2xl text-4xl font-semibold tracking-tight md:text-6xl">Find your next stay</h1>
+        <p className="mt-4 text-teal-100">Browse hotels across India and reserve your room.</p>
+        <form onSubmit={search} className="mt-8 grid items-end gap-4 rounded-2xl bg-white p-5 text-slate-800 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_0.8fr_auto]">
+          <label className="grid gap-1 text-sm font-medium">
+            Destination
+            <input className={field} name="destination" maxLength={80} defaultValue={destination} placeholder="City, area or hotel" />
+          </label>
+          <label className="grid gap-1 text-sm font-medium">
+            Check-in
+            <input className={field} type="date" name="checkIn" defaultValue={checkIn} />
+          </label>
+          <label className="grid gap-1 text-sm font-medium">
+            Check-out
+            <input className={field} type="date" name="checkOut" defaultValue={checkOut} />
+          </label>
+          <label className="grid gap-1 text-sm font-medium">
+            Guests
+            <select className={field} name="guests" defaultValue={guests}>
+              {[1, 2, 3, 4, 5, 6].map((count) => <option key={count}>{count}</option>)}
+            </select>
+          </label>
+          <button className="rounded-lg bg-teal-800 px-6 py-3 font-semibold text-white hover:bg-teal-900">Search hotels</button>
+          {error && <p role="alert" className="text-sm text-red-700 md:col-span-full">{error}</p>}
+        </form>
       </div>
     </section>
   );

@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "seed": "node --env-file-if-exists=.env.local scripts/seed-hotels.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -20,7 +21,7 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "babel-plugin-react-compiler": "1.0.0",
-    "eslint": "^10",
+    "eslint": "^9.39.5",
     "eslint-config-next": "16.5.0",
     "tailwindcss": "4.3.3"
   }
