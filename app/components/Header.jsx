@@ -68,7 +68,7 @@ export default function Header() {
               {/* My Bookings */}
               <Link
                 href="/my-bookings"
-                className="font-medium hover:text-red-600"
+                className="font-medium hover:text-teal-800"
               >
                 My Bookings
               </Link>
@@ -81,7 +81,7 @@ export default function Header() {
               {/* Logout */}
               <button
                 onClick={handleLogout}
-                className="cursor-pointer hover:text-red-600"
+                className="cursor-pointer hover:text-teal-800"
               >
                 Logout
               </button>
@@ -90,7 +90,7 @@ export default function Header() {
           ) : (
             <Link
               href="/login"
-              className="cursor-pointer hover:text-red-600"
+              className="cursor-pointer hover:text-teal-800"
             >
               Login / Signup
             </Link>

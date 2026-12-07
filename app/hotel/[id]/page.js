@@ -1,6 +1,7 @@
 
 "use client";
 
+import { hotelPhoto } from "@/lib/hotel-photo";
 import Image from "next/image";
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -192,10 +193,7 @@ function HotelDetails() {
         {/* Hotel Image */}
         <div className="overflow-hidden rounded-2xl shadow-md">
           <Image unoptimized width={1200} height={650}
-            src={
-              hotel.images?.[0] ||
-              "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200"
-            }
+            src={hotelPhoto(hotel.images?.[0])}
             alt={hotel.name}
             className="h-72 w-full object-cover md:h-[450px]"
           />
@@ -236,7 +234,7 @@ function HotelDetails() {
               Price per night
             </p>
 
-            <h2 className="mt-2 text-3xl font-bold text-red-600">
+            <h2 className="mt-2 text-3xl font-bold text-teal-800">
               ₹{hotel.price}
             </h2>
 
@@ -264,7 +262,7 @@ function HotelDetails() {
                   min={today || undefined}
                   onChange={(e) => setCheckIn(e.target.value)}
                   required
-                  className="w-full rounded-lg border border-gray-300 px-3 py-3 outline-none focus:border-red-500"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-3 outline-none focus:border-teal-700"
                 />
               </div>
 
@@ -280,7 +278,7 @@ function HotelDetails() {
                   min={checkIn || today || undefined}
                   onChange={(e) => setCheckOut(e.target.value)}
                   required
-                  className="w-full rounded-lg border border-gray-300 px-3 py-3 outline-none focus:border-red-500"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-3 outline-none focus:border-teal-700"
                 />
               </div>
 
@@ -293,7 +291,7 @@ function HotelDetails() {
                 <select id="guests"
                   value={guests}
                   onChange={(e) => setGuests(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-3 outline-none focus:border-red-500"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-3 outline-none focus:border-teal-700"
                 >
                   {[1, 2, 3, 4, 5, 6].map((number) => (
                     <option key={number} value={number}>
@@ -319,7 +317,7 @@ function HotelDetails() {
                   <div className="flex justify-between font-bold text-gray-800">
                     <span>Total Amount</span>
 
-                    <span className="text-red-600">
+                    <span className="text-teal-800">
                       ₹{totalPrice}
                     </span>
                   </div>
@@ -332,7 +330,7 @@ function HotelDetails() {
               <button
                 type="submit"
                 disabled={bookingLoading || mode === "unavailable"}
-                className="w-full rounded-lg bg-red-600 py-3 font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full rounded-lg bg-teal-800 py-3 font-semibold text-white transition hover:bg-teal-950 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {bookingLoading
                   ? "Processing..."

@@ -39,7 +39,7 @@ export default function Signup() {
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4">
       <div className="bg-white w-full max-w-md p-8 rounded-xl shadow-lg">
-        <Link href="/" className="text-3xl font-bold text-red-600">
+        <Link href="/" className="text-3xl font-bold text-teal-800">
           StayRoute
         </Link>
 
@@ -61,7 +61,7 @@ export default function Signup() {
               id="name" required value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Enter your full name"
-              className="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-teal-700"
             />
           </div>
 
@@ -74,7 +74,7 @@ export default function Signup() {
               id="email" required value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email"
-              className="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-teal-700"
             />
           </div>
 
@@ -87,14 +87,14 @@ export default function Signup() {
               id="password" required value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Create a password"
-              className="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-teal-700"
             />
           </div>
 
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <button
             type="submit" disabled={submitting}
-            className="w-full bg-red-600 text-white py-3 rounded-lg font-semibold hover:bg-red-700"
+            className="w-full bg-teal-800 text-white py-3 rounded-lg font-semibold hover:bg-teal-950"
           >
             Create Account
           </button>
@@ -109,14 +109,14 @@ export default function Signup() {
                   event.preventDefault();
                   router.push("/login?" + new URLSearchParams({ next: returnPath(next) }));
                 }
-              }} className="text-red-600 font-semibold">
+              }} className="text-teal-800 font-semibold">
             Login
           </Link>
         </p>
 
         <Link
           href="/"
-          className="block text-center text-sm text-gray-500 mt-4 hover:text-red-600"
+          className="block text-center text-sm text-gray-500 mt-4 hover:text-teal-800"
         >
           Back to Homepage
         </Link>

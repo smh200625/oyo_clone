@@ -26,11 +26,11 @@ export default function SearchBanner({ destination = "", checkIn = "", checkOut 
   }
 
   return (
-    <section className="bg-teal-950 px-5 py-14 text-white md:py-20">
+    <section className="stay-hero bg-teal-950 px-5 py-16 text-white md:py-24">
       <div className="mx-auto max-w-6xl">
-        <h1 className="max-w-2xl text-4xl font-semibold tracking-tight md:text-6xl">Find your next stay</h1>
-        <p className="mt-4 text-teal-100">Browse hotels across India and reserve your room.</p>
-        <form onSubmit={search} className="mt-8 grid items-end gap-4 rounded-2xl bg-white p-5 text-slate-800 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_0.8fr_auto]">
+        <h1 className="stay-title max-w-2xl text-5xl tracking-tight md:text-7xl">Find your next stay</h1>
+        <p className="mt-4 text-white">Browse hotels across India and reserve your room.</p>
+        <form onSubmit={search} className="mt-10 grid items-end gap-4 rounded-2xl bg-white p-5 text-slate-800 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_0.8fr_auto]">
           <label className="grid gap-1 text-sm font-medium">
             Destination
             <input className={field} name="destination" maxLength={80} defaultValue={destination} placeholder="City, area or hotel" />

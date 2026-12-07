@@ -43,7 +43,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md rounded-2xl
         bg-white p-8 shadow-lg">
 
-        <Link href="/" className="text-3xl font-bold text-red-600">
+        <Link href="/" className="text-3xl font-bold text-teal-800">
           StayRoute
         </Link>
 
@@ -68,7 +68,7 @@ export default function LoginPage() {
               id="email" required value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full rounded-lg border p-3
-              text-gray-800 outline-none focus:border-red-500"
+              text-gray-800 outline-none focus:border-teal-700"
             />
           </div>
 
@@ -83,16 +83,16 @@ export default function LoginPage() {
               id="password" required value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full rounded-lg border p-3
-              text-gray-800 outline-none focus:border-red-500"
+              text-gray-800 outline-none focus:border-teal-700"
             />
           </div>
 
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <button
             type="submit" disabled={submitting}
-            className="w-full rounded-lg bg-red-600
+            className="w-full rounded-lg bg-teal-800
             py-3 font-semibold text-white
-            transition hover:bg-red-700"
+            transition hover:bg-teal-950"
           >
             Login
           </button>
@@ -110,7 +110,7 @@ export default function LoginPage() {
                   router.push("/signup?" + new URLSearchParams({ next: returnPath(next) }));
                 }
               }}
-            className="font-semibold text-red-600 hover:underline"
+            className="font-semibold text-teal-800 hover:underline"
           >
             Sign Up
           </Link>
@@ -119,7 +119,7 @@ export default function LoginPage() {
         <Link
           href="/"
           className="mt-6 block text-center text-sm text-gray-500
-          hover:text-red-600"
+          hover:text-teal-800"
         >
           ← Back to Homepage
         </Link>

@@ -1,6 +1,7 @@
 
 "use client";
 
+import { hotelPhoto } from "@/lib/hotel-photo";
 import Image from "next/image";
 import Link from "next/link";
 import { stayParams } from "@/lib/stay";
@@ -85,38 +86,35 @@ export default function HotelSection({ destination, stay }) {
 
               {/* Hotel Image */}
               <Image unoptimized width={800} height={480}
-                src={
-                  hotel.images?.[0] ||
-                  "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800"
-                }
+                src={hotelPhoto(hotel.images?.[0])}
                 alt={hotel.name}
                 loading="lazy"
-                className="h-48 w-full object-cover"
+                className="aspect-[3/2] w-full object-cover"
               />
 
               {/* Hotel Information */}
-              <div className="p-4">
+              <div className="p-5">
 
-                <h3 className="text-lg font-bold text-gray-800">
+                <h3 className="stay-title text-2xl text-slate-900">
                   {hotel.name}
                 </h3>
 
                 <p className="mt-1 text-sm text-gray-500">
-                  {hotel.address}, {hotel.city}
+                  {hotel.address}
                 </p>
 
                 <p className="mt-3 text-sm text-gray-600">
                   {hotel.description}
                 </p>
 
-                <div className="mt-4 flex items-center justify-between">
+                <div className="mt-5 flex items-center justify-between border-t border-stone-200 pt-4">
 
-                  <span className="rounded-md bg-green-600 px-2 py-1 text-sm font-semibold text-white">
+                  <span className="rounded-full bg-teal-800 px-2 py-1 text-sm font-semibold text-white">
                     ★ {hotel.rating}
                   </span>
 
                   <div className="text-right">
-                    <p className="text-lg font-bold text-gray-800">
+                    <p className="stay-title text-2xl text-slate-900">
                       ₹{hotel.price}
                     </p>
 

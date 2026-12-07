@@ -38,3 +38,11 @@ Set test-mode `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` to switch checkout to 
 A reservation becomes paid and confirmed after a matching INR payment is captured for its order and total. Checkout verification and webhook deliveries can safely confirm the same payment. Cancellation changes the reservation status. Process any applicable Razorpay refund separately.
 
 This catalog uses a listing-level availability flag. Date and guest fields carry into a reservation, and live room inventory is outside the current catalog model.
+
+## Production startup
+
+Set the production environment variables on the host, install dependencies with `npm ci`, run `npm run build`, then launch with `npm start`. Terminate HTTPS at the hosting platform or reverse proxy. Configure the Atlas project to accept connections from the application host. Use a dedicated database and signing secret.
+
+Use `GET /api/ready` for the readiness probe. It returns 200 when the database responds and the required booking configuration is present, or 503 otherwise. For online checkout, validate a test-mode payment and webhook on the deployed HTTPS origin before switching to live keys.
+
+The three bundled hotel photographs come from the sample catalog's Unsplash URLs and illustrate the demo listings. Replace demo listing details and imagery with verified property information before accepting real reservations.

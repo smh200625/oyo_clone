@@ -1,6 +1,7 @@
 
 "use client";
 
+import { hotelPhoto } from "@/lib/hotel-photo";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -174,7 +175,7 @@ export default function MyBookings() {
 
             <button
               onClick={() => router.push("/")}
-              className="mt-6 rounded-lg bg-red-600 px-6 py-3 font-semibold text-white hover:bg-red-700"
+              className="mt-6 rounded-lg bg-teal-800 px-6 py-3 font-semibold text-white hover:bg-teal-950"
             >
               Explore Hotels
             </button>
@@ -192,10 +193,7 @@ export default function MyBookings() {
 
               {/* Hotel Image */}
               <Image unoptimized width={800} height={540}
-                src={
-                  booking.hotel?.images?.[0] ||
-                  "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800"
-                }
+                src={hotelPhoto(booking.hotel?.images?.[0])}
                 alt={booking.hotel?.name || "Hotel"}
                 className="h-56 w-full object-cover md:h-auto md:w-72"
               />
@@ -267,7 +265,7 @@ export default function MyBookings() {
                     Total Booking Amount
                   </p>
 
-                  <p className="mt-1 text-2xl font-bold text-red-600">
+                  <p className="mt-1 text-2xl font-bold text-teal-800">
                     ₹{booking.totalPrice?.toLocaleString("en-IN")}
                   </p>
                 </div>
@@ -341,7 +339,7 @@ export default function MyBookings() {
                   <button
                     onClick={() => handleCancel(booking._id)}
                     disabled={cancellingId === booking._id}
-                    className="mt-5 rounded-lg border border-red-600 px-5 py-2 font-semibold text-red-600 transition hover:bg-red-600 hover:text-white disabled:opacity-50"
+                    className="mt-5 rounded-lg border border-teal-800 px-5 py-2 font-semibold text-teal-800 transition hover:bg-teal-800 hover:text-white disabled:opacity-50"
                   >
                     {cancellingId === booking._id
                       ? "Cancelling..."
