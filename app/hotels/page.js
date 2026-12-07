@@ -26,11 +26,11 @@ async function Results({ searchParams }) {
     return "/hotels?" + next;
   }
   return <>
-    <SearchBanner destination={query.q} checkIn={query.checkIn} checkOut={query.checkOut} guests={query.guests} />
+    <SearchBanner destination={query.q} checkIn={query.checkIn} checkOut={query.checkOut} guests={query.guests} rooms={query.rooms} />
     <section className="mx-auto max-w-6xl px-5 py-10" id="hotels">
       <h2 className="stay-title text-3xl">{query.q ? "Results for " + query.q : "Explore hotels"}</h2>
       <form className="my-6 flex flex-wrap items-end gap-4 rounded-xl bg-stone-100 p-5">
-        {["q","checkIn","checkOut","guests"].map(k => query[k] && <input key={k} type="hidden" name={k} value={query[k]} />)}
+        {["q","checkIn","checkOut","guests","rooms"].map(k => query[k] && <input key={k} type="hidden" name={k} value={query[k]} />)}
         {["min","max","rating"].map((k,i)=><label key={k}>{["Min ₹","Max ₹","Min rating"][i]}<input className="block w-24 rounded border bg-white p-2" type="number" min="0" max={k==="rating"?5:1000000} step="any" name={k} defaultValue={query[k]} /></label>)}
         <label>Amenity<select name="amenity" defaultValue={query.amenity} className="block rounded border bg-white p-2"><option value="">Any</option>{amenities.map(a=><option key={a}>{a}</option>)}</select></label>
         <label>Sort<select name="sort" defaultValue={query.sort} className="block rounded border bg-white p-2"><option value="">Catalog order</option><option value="lowest">Lowest price</option><option value="highest">Highest price</option><option value="rating">Top rated</option></select></label>

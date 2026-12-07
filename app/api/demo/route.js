@@ -27,7 +27,7 @@ export async function GET() {
   return session ? respond(view(session)) : respond({ role: null });
 }
 export async function POST(request) {
-  if (request.headers.get("origin") !== new URL(request.url).origin) return respond({ message: "Origin rejected." }, 403);
+  if (request.headers.get("origin") !== (process.env.APP_ORIGIN || new URL(request.url).protocol + "//" + request.headers.get("host"))) return respond({ message: "Origin rejected." }, 403);
   const input = await request.json().catch(() => null);
   if (!input || typeof input !== "object") return respond({ message: "Invalid request." }, 400);
   if (input.action === "start") {

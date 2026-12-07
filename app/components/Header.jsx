@@ -66,6 +66,8 @@ export default function Header() {
           user ? (
             <div className="flex flex-wrap items-center gap-5">
 
+              <Link href="/profile">Profile & saved stays</Link>
+              {user.role === "admin" && <Link href="/admin">Administration</Link>}
               {/* My Bookings */}
               <Link
                 href="/my-bookings"

@@ -8,6 +8,7 @@ import { returnPath } from "@/lib/return-path";
 
 export default function Signup() {
   const [name, setName] = useState("");
+  const [visible,setVisible] = useState(false);
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -83,7 +84,7 @@ export default function Signup() {
               Password
             </label>
             <input
-              type="password"
+              type={visible ? "text" : "password"}
               id="password" required value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Create a password"
@@ -91,6 +92,7 @@ export default function Signup() {
             />
           </div>
 
+          <button type="button" aria-pressed={visible} onClick={()=>setVisible(!visible)}>{visible ? "Hide password" : "Show password"}</button>
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <button
             type="submit" disabled={submitting}

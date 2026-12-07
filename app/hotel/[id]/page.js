@@ -1,8 +1,9 @@
 
 "use client";
 
-import { hotelPhoto } from "@/lib/hotel-photo";
-import Image from "next/image";
+
+import HotelGallery from "@/app/components/HotelGallery";
+import Reviews from "@/app/components/Reviews";
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 
@@ -43,10 +44,13 @@ function HotelDetails() {
   const { id } = useParams();
   const router = useRouter();
   const params = useSearchParams();
+  const [saved,setSaved] = useState("");
   const [hotel, setHotel] = useState(null);
   const [mode, setMode] = useState("unavailable");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [rooms,setRooms] = useState(Number(params.get("rooms")) || 1);
+  const [roomCategory,setRoomCategory] = useState(params.get("roomCategory")==="Family"?"Family":"Classic");
   const [bookingError, setBookingError] = useState("");
   const [bookingLoading, setBookingLoading] = useState(false);
   const [checkIn, setCheckIn] = useState(params.get("checkIn") || "");
@@ -80,7 +84,7 @@ function HotelDetails() {
   }, [id]);
 
   const nights = stayNights(checkIn, checkOut);
-  const totalPrice = hotel ? Math.round(nights * hotel.price * 100) / 100 : 0;
+  const totalPrice = hotel ? Math.round(nights * rooms * (hotel.price + (roomCategory === "Family" ? 850 : 0)) * 100) / 100 : 0;
 
   async function handleBooking(event) {
     event.preventDefault();
@@ -98,10 +102,10 @@ function HotelDetails() {
       const response = await fetch(online ? "/api/payments/create-order" : "/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ hotelId: id, checkIn, checkOut, guests: Number(guests) }),
+        body: JSON.stringify({ hotelId: id, checkIn, checkOut, rooms, roomCategory, guests: Number(guests) }),
       });
       if (response.status === 401) {
-        const stay = new URLSearchParams({ checkIn, checkOut, guests });
+        const stay = new URLSearchParams({ checkIn, checkOut, guests, rooms, roomCategory });
         router.push("/login?" + new URLSearchParams({ next: `/hotel/${id}?${stay}` }));
         return;
       }
@@ -190,15 +194,18 @@ function HotelDetails() {
           </span>
         </div>
 
+        <button className="mb-3 text-teal-800 underline" onClick={async ()=>{
+          try {
+            const response=await fetch("/api/profile",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"save",hotel:id})});
+            setSaved(response.ok?"Saved to your profile.":response.status===401?"Sign in to save this stay.":"Unable to save stay.");
+          } catch {setSaved("Unable to save stay.");}
+        }}>Save this stay</button><span role="status" className="ml-3">{saved}</span>
         {/* Hotel Image */}
         <div className="overflow-hidden rounded-2xl shadow-md">
-          <Image unoptimized width={1200} height={650}
-            src={hotelPhoto(hotel.images?.[0])}
-            alt={hotel.name}
-            className="h-72 w-full object-cover md:h-[450px]"
-          />
+          <HotelGallery hotel={hotel} />
         </div>
 
+        <Reviews hotel={id} />
         {/* Hotel Information */}
         <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-3">
 
@@ -282,6 +289,9 @@ function HotelDetails() {
                 />
               </div>
 
+              <label className="mb-4 block">Room category<select className="block w-full rounded border p-3" value={roomCategory} onChange={e=>setRoomCategory(e.target.value)}><option>Classic</option><option>Family</option></select></label>
+              <label className="mb-4 block">Rooms<input className="block w-full rounded border p-3" type="number" min="1" max="6" required value={rooms} onChange={e=>setRooms(Number(e.target.value))} /></label>
+              <p className="mb-4 text-sm">Cancel through the check-in date. Online refunds require review.</p>
               {/* Guests */}
               <div className="mb-5">
                 <label htmlFor="guests" className="mb-2 block text-sm font-semibold text-gray-700">
@@ -306,7 +316,7 @@ function HotelDetails() {
                 <div className="mb-5 rounded-lg bg-gray-50 p-4">
                   <div className="flex justify-between text-sm text-gray-600">
                     <span>
-                      ₹{hotel.price} × {nights} nights
+                      ₹{hotel.price + (roomCategory === "Family" ? 850 : 0)} × {rooms} room(s) × {nights} nights
                     </span>
 
                     <span>₹{totalPrice}</span>

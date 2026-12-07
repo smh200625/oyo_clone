@@ -1,3 +1,4 @@
+import { allocate, InventoryConflict } from "@/lib/inventory";
 import mongoose from "mongoose";
 import connectDB from "@/lib/mongodb";
 import Booking from "@/lib/models/Booking";
@@ -16,26 +17,13 @@ export async function POST(request) {
     if (!user) return failure("Please sign in first.", 401);
     if (paymentMode() !== "property") return failure("Pay at property is unavailable.", 409);
 
-    const { fields, error, status } = await readBooking(request, user);
+    const { fields, hotel, error, status } = await readBooking(request, user);
     if (error) return failure(error, status);
 
-    await Booking.init();
-    const match = { ...fields, status: "confirmed", paymentMethod: "property" };
-    const now = new Date();
-    const booking = await Booking.findOneAndUpdate(match, { $setOnInsert: { ...match, createdAt: now, updatedAt: now } }, {
-      upsert: true,
-      returnDocument: "after",
-      timestamps: false,
-      setDefaultsOnInsert: true,
-    }).catch(async (error) => {
-      if (error.code !== 11000) throw error;
-      const existing = await Booking.findOne(match);
-      if (!existing) throw error;
-      return existing;
-    });
-
+    const { booking } = await allocate(fields, hotel, "property");
     return Response.json({ success: true, booking }, { status: 201 });
   } catch (error) {
+    if (error instanceof InventoryConflict) return failure(error.message,409);
     console.error("Create booking:", error);
     return failure("Unable to create booking.", 500);
   }
@@ -69,7 +57,7 @@ export async function PATCH(request) {
       ...match,
       status: "confirmed",
       checkIn: { $gte: parseStayDate(hotelToday()) },
-    }, { status: "cancelled" }, { returnDocument: "after" });
+    }, { $set: { status: "cancelled", cancelledAt: new Date() }, $unset: { slots: 1 } }, { returnDocument: "after" });
 
     if (booking) return Response.json({ success: true, booking });
     const current = await Booking.findOne(match);
