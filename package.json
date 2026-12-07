@@ -9,7 +9,11 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.2",
     "next": "16.5.0",
+    "razorpay": "^2.9.8",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
