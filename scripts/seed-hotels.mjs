@@ -1,25 +1,11 @@
+import { seedFixtures } from "./portfolio-fixtures.mjs";
+import { demoHotels } from "../lib/catalog.mjs";
+import mongoose from "mongoose";
+import Hotel from "../lib/models/Hotel.js";
 
-import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
-import Hotel from "@/lib/models/Hotel";
-
-export async function POST() {
-  try {
-    await connectDB();
-
-    const existingHotels = await Hotel.countDocuments();
-
-    if (existingHotels > 0) {
-      return NextResponse.json({
-        success: true,
-        message: "Hotels already exist in the database.",
-        count: existingHotels,
-      });
-    }
-
-    const sampleHotels = [
+const sampleHotels = [
       {
-        name: "OYO Townhouse",
+        name: "Hinjawadi Townhouse",
         description: "Comfortable rooms with modern amenities.",
         city: "Pune",
         address: "Hinjawadi, Pune",
@@ -31,7 +17,7 @@ export async function POST() {
         facilities: ["Wi-Fi", "AC", "TV", "Parking"],
       },
       {
-        name: "OYO Premium Stay",
+        name: "Andheri Premium Stay",
         description: "A relaxing stay with excellent facilities.",
         city: "Mumbai",
         address: "Andheri, Mumbai",
@@ -43,7 +29,7 @@ export async function POST() {
         facilities: ["Wi-Fi", "AC", "Breakfast"],
       },
       {
-        name: "OYO Comfort Inn",
+        name: "College Road Comfort Inn",
         description: "Affordable rooms for comfortable travel.",
         city: "Nashik",
         address: "College Road, Nashik",
@@ -54,24 +40,17 @@ export async function POST() {
 ],
         facilities: ["Wi-Fi", "AC", "TV"],
       },
-    ];
+];
 
-    const hotels = await Hotel.insertMany(sampleHotels);
+if (!process.env.MONGODB_URI) throw new Error("Set MONGODB_URI in .env.local.");
 
-    return NextResponse.json({
-      success: true,
-      message: "Sample hotels added successfully!",
-      count: hotels.length,
-    });
-  } catch (error) {
-    console.error("Seed hotels error:", error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Unable to add sample hotels.",
-      },
-      { status: 500 }
-    );
+try {
+  await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+  for (const hotel of [...sampleHotels, ...demoHotels]) {
+    await Hotel.updateOne({ name: hotel.name, city: hotel.city }, { $setOnInsert: hotel }, { upsert: true });
   }
+  if(process.env.SEED_PORTFOLIO_FIXTURES==="true")await seedFixtures(Hotel);
+  console.log("Sample catalog is ready.");
+} finally {
+  await mongoose.disconnect();
 }

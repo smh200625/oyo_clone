@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# StayRoute
 
-## Getting Started
+[Demo access](#demo-access) · [Screenshots](docs/screenshots/) · [Features](#features) · [Architecture](docs/ARCHITECTURE.md) · [API documentation](docs/API.md) · [Installation](#installation)
 
-First, run the development server:
+![StayRoute desktop homepage](docs/screenshots/desktop-home.jpg)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+![Next.js](https://img.shields.io/badge/Next.js-16-black) ![React](https://img.shields.io/badge/React-19-087ea4) ![MongoDB](https://img.shields.io/badge/Database-MongoDB-116149) ![Node.js](https://img.shields.io/badge/Node.js-24-355d37)
+
+StayRoute is an independent hotel-booking portfolio application built with Next.js, React, Tailwind CSS, MongoDB, Mongoose, bcrypt, JWTs and Razorpay test checkout. It demonstrates how to connect discovery, date-specific inventory, payment verification and cancellation while giving interviewers a private way to try the application.
+
+## Demo access
+
+On a running deployment choose **Try demo** and select customer or restricted admin. Choose a hotel, enter dates, simulate a payment, download a confirmation and cancel for a simulated refund. Demo records expire after four hours. No personal data or payment credentials are required. A verified public deployment link is pending.
+
+## Features
+
+- Search by city, address, amenity, rating or price. Carry dates, room count and guests through to checkout.
+- Check room capacity and availability by night. Concurrent bookings are arbitrated by a unique room-night index.
+- Manage a profile, save properties, review completed stays, download confirmations and cancel eligible reservations.
+- Manage hotel listings and room configuration, inspect customer and booking activity, and reconcile test payments through protected administration.
+- Browse 43 fictional listings with the seed dataset. Re-running the seed preserves existing records.
+
+## Installation
+
+Use Node.js 24, Git and local MongoDB or Atlas. Check out production-ready-upgrade.
+
+```sh
+npm ci
+cp .env.example .env.local
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Set JWT_SECRET to the generated value and MONGODB_URI to your database URI. Set ALLOW_PAY_AT_PROPERTY=true for local property reservations. For optional simulated historical fixtures, choose a dedicated database named stayroute_portfolio and set SEED_PORTFOLIO_FIXTURES=true.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+```sh
+npm run seed
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open http://localhost:3000. Run npm test, npm run lint and npm run build to verify changes. For a local production build run npm start after building. Configure online checkout and HTTPS webhooks using the [deployment instructions](docs/DEPLOYMENT.md).
 
-## Learn More
+## Architecture
 
-To learn more about Next.js, take a look at the following resources:
+```mermaid
+flowchart TD
+  Guest --> Pages[Next.js application]
+  Pages --> API[API handlers]
+  API --> Catalog[Catalog and inventory]
+  API --> Private[Private demo sessions]
+  Catalog --> DB[(MongoDB)]
+  Private --> DB
+  API --> Gateway[Razorpay test mode]
+  Gateway --> API
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Directory | Responsibility |
+|---|---|
+| app/ | Pages, API routes, customer and administrator UI |
+| lib/ | MongoDB models, booking and refund services, filtering, session and authorization |
+| scripts/ | Non-destructive catalog and optional fixture seeds |
+| tests/ | Unit, integration and Chromium journeys |
+| docs/ | Architecture, API, database, deployment, test evidence and interview material |
+| .github/workflows/ | CI checks with disposable MongoDB |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+See the [implementation report](docs/IMPLEMENTATION_STATUS.md), [schema](docs/DATABASE.md), [security boundaries](docs/SECURITY.md), [case study](docs/CASE_STUDY.md), [test instructions](docs/TESTING.md), [demo script](docs/DEMO_SCRIPT.md) and [interview guide](docs/INTERVIEW_GUIDE.md).
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Suggested GitHub description: Full-stack hotel booking portfolio with date-based inventory, isolated recruiter demos and test-mode payment reconciliation. Suggested topics: nextjs, mongodb, hotel-booking, razorpay, playwright.

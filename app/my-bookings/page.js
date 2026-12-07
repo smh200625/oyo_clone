@@ -1,24 +1,34 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { hotelPhoto } from "@/lib/hotel-photo";
+import Image from "next/image";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Header from "@/app/components/Header";
+import { hotelToday } from "@/lib/stay";
 
 export default function MyBookings() {
   const router = useRouter();
 
+  const [tab,setTab]=useState("All");
+  const [notice,setNotice]=useState("");
+  const [confirmId,setConfirmId]=useState(null);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [cancellingId, setCancellingId] = useState(null);
 
-  async function fetchBookings() {
-    try {
-      const response = await fetch("/api/bookings");
-      const data = await response.json();
+  const fetchBookings = useCallback(async () => {
+    const response = await fetch("/api/bookings");
+    return { response, data: await response.json() };
+  }, []);
+
+  const refreshBookings = useCallback(() => {
+    return fetchBookings().then(({ response, data }) => {
 
       if (response.status === 401) {
-        router.push("/login");
+        router.replace("/login?next=%2Fmy-bookings");
         return;
       }
 
@@ -28,20 +38,18 @@ export default function MyBookings() {
 
       setBookings(data.bookings);
       setError("");
-    } catch (err) {
-      console.error("Bookings error:", err);
+    }).catch(() => {
       setError("Unable to load your bookings. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }
+    }).finally(() => setLoading(false));
+  }, [fetchBookings, router]);
 
   useEffect(() => {
-    fetchBookings();
-  }, []);
+    void refreshBookings();
+  }, [refreshBookings]);
 
   function formatDate(date) {
     return new Date(date).toLocaleDateString("en-IN", {
+      timeZone: "UTC",
       day: "numeric",
       month: "long",
       year: "numeric",
@@ -83,12 +91,7 @@ export default function MyBookings() {
   }
 
   async function handleCancel(bookingId) {
-    const confirmCancel = window.confirm(
-      "Are you sure you want to cancel this booking? Cancellation does not automatically refund a successful payment."
-    );
-
-    if (!confirmCancel) return;
-
+    setConfirmId(null);
     setCancellingId(bookingId);
 
     try {
@@ -103,16 +106,16 @@ export default function MyBookings() {
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        alert(data.message || "Unable to cancel booking.");
+        setNotice(data.message || "Unable to cancel booking.");
         return;
       }
 
-      alert("Booking cancelled successfully!");
+      setNotice("Booking cancelled successfully!");
 
-      await fetchBookings();
+      await refreshBookings();
     } catch (err) {
       console.error("Cancellation error:", err);
-      alert("Something went wrong. Please try again.");
+      setNotice("Something went wrong. Please try again.");
     } finally {
       setCancellingId(null);
     }
@@ -127,9 +130,12 @@ export default function MyBookings() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 px-6 py-12 md:px-12">
+    <>
+    <Header />
+    <main className="flex-1 bg-gray-50 px-6 py-12 md:px-12">
       <div className="mx-auto max-w-6xl">
 
+        <p role="status">{notice}</p>
         {/* Page Heading */}
         <div className="mb-10">
           <h1 className="text-3xl font-bold text-gray-800">
@@ -140,6 +146,13 @@ export default function MyBookings() {
             Manage and view all your hotel reservations.
           </p>
         </div>
+
+        {bookings.some((booking) => booking.status === "pending" && booking.razorpayOrderId) && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-50 p-4 text-amber-950">
+            <p>If you completed an online payment, refresh your bookings to check for confirmation.</p>
+            <button className="font-semibold underline" onClick={refreshBookings}>Refresh bookings</button>
+          </div>
+        )}
 
         {/* Error Message */}
         {error && (
@@ -156,33 +169,31 @@ export default function MyBookings() {
             </h2>
 
             <p className="mt-2 text-gray-500">
-              You haven't booked any hotels yet.
+              You haven&apos;t booked any hotels yet.
             </p>
 
             <button
               onClick={() => router.push("/")}
-              className="mt-6 rounded-lg bg-red-600 px-6 py-3 font-semibold text-white hover:bg-red-700"
+              className="mt-6 rounded-lg bg-teal-800 px-6 py-3 font-semibold text-white hover:bg-teal-950"
             >
               Explore Hotels
             </button>
           </div>
         )}
 
+        <nav aria-label="Booking filters" className="my-5 flex flex-wrap gap-4">{["All","Upcoming","Previous","Cancelled"].map(value=><button key={value} aria-pressed={tab===value} className={tab===value?"font-bold underline":""} onClick={()=>setTab(value)}>{value}</button>)}</nav>
         {/* Booking Cards */}
         <div className="grid grid-cols-1 gap-6">
 
-          {bookings.map((booking) => (
+          {bookings.filter(b=>tab==="All" || (tab==="Cancelled" ? b.status==="cancelled" : b.status!=="cancelled" && (tab==="Previous" ? b.checkOut.slice(0,10)<=hotelToday() : b.checkOut.slice(0,10)>hotelToday()))).map((booking) => (
             <div
               key={booking._id}
               className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm md:flex"
             >
 
               {/* Hotel Image */}
-              <img
-                src={
-                  booking.hotel?.images?.[0] ||
-                  "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800"
-                }
+              <Image unoptimized width={800} height={540}
+                src={hotelPhoto(booking.hotel?.images?.[0])}
                 alt={booking.hotel?.name || "Hotel"}
                 className="h-56 w-full object-cover md:h-auto md:w-72"
               />
@@ -254,11 +265,13 @@ export default function MyBookings() {
                     Total Booking Amount
                   </p>
 
-                  <p className="mt-1 text-2xl font-bold text-red-600">
+                  <p className="mt-1 text-2xl font-bold text-teal-800">
                     ₹{booking.totalPrice?.toLocaleString("en-IN")}
                   </p>
                 </div>
 
+                {booking.paymentPhase && <p>Online checkout · {booking.paymentPhase.replaceAll("_"," ")}</p>}
+                {booking.refundStatus && <p className="mt-4">Test refund · {booking.refundStatus} · ₹{booking.refundPaise/100}</p>}
                 {/* Payment Information */}
                 <div className="mt-5 rounded-lg bg-gray-50 p-4">
 
@@ -278,7 +291,9 @@ export default function MyBookings() {
                           booking.paymentStatus
                         )}`}
                       >
-                        {formatStatus(booking.paymentStatus)}
+                        {booking.paymentMethod === "property" && booking.paymentStatus === "pending"
+                          ? booking.status === "cancelled" ? "No payment due" : "Due at property"
+                          : formatStatus(booking.paymentStatus)}
                       </span>
                     </div>
 
@@ -288,9 +303,8 @@ export default function MyBookings() {
                       </p>
 
                       <p className="mt-2 font-semibold text-gray-800">
-                        {booking.razorpayPaymentId
-                          ? "Razorpay"
-                          : "Not Available"}
+                        {booking.paymentMethod === "property" ? "Pay at property"
+                          : booking.razorpayOrderId ? "Razorpay" : "Not recorded"}
                       </p>
                     </div>
 
@@ -322,12 +336,19 @@ export default function MyBookings() {
 
                 </div>
 
+                <a className="my-3 block text-teal-800 underline" download={"StayRoute-"+booking._id+".txt"} href={"data:text/plain;charset=utf-8,"+encodeURIComponent(["StayRoute reservation",booking.propertyName || booking.hotel?.name || "Hotel",booking._id,formatDate(booking.checkIn)+" – "+formatDate(booking.checkOut),booking.status,"INR "+booking.totalPrice,booking.paymentStatus].join("\n"))}>Download booking confirmation</a>
+                {booking.status==="confirmed" && booking.checkOut.slice(0,10)<=hotelToday() && <form className="demo-form" onSubmit={async e=>{
+                  e.preventDefault();const fields=new FormData(e.currentTarget);
+                  try {const r=await fetch("/api/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({booking:booking._id,rating:Number(fields.get("rating")),text:fields.get("text")})});
+                  const result=await r.json();setNotice(r.ok?"Review submitted.":result.message);}catch{setNotice("Unable to submit review.");}
+                }}><label>Rating<input name="rating" type="number" required min="1" max="5" /></label><label>Your review<input name="text" required maxLength="1200"/></label><button>Submit verified review</button></form>}
+                {confirmId===booking._id && <section aria-label="Confirm cancellation" className="my-3 rounded bg-amber-50 p-4"><p>Cancel this stay? Online payments require refund review.</p><button onClick={()=>handleCancel(booking._id)}>Confirm cancellation</button> · <button onClick={()=>setConfirmId(null)}>Keep booking</button></section>}
                 {/* Cancel Booking Button */}
-                {booking.status === "confirmed" && (
+                {booking.status === "confirmed" && booking.checkIn.slice(0, 10) >= hotelToday() && (
                   <button
-                    onClick={() => handleCancel(booking._id)}
+                    onClick={() => setConfirmId(booking._id)}
                     disabled={cancellingId === booking._id}
-                    className="mt-5 rounded-lg border border-red-600 px-5 py-2 font-semibold text-red-600 transition hover:bg-red-600 hover:text-white disabled:opacity-50"
+                    className="mt-5 rounded-lg border border-teal-800 px-5 py-2 font-semibold text-teal-800 transition hover:bg-teal-800 hover:text-white disabled:opacity-50"
                   >
                     {cancellingId === booking._id
                       ? "Cancelling..."
@@ -343,5 +364,6 @@ export default function MyBookings() {
 
       </div>
     </main>
+    </>
   );
 }

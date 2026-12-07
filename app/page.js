@@ -1,50 +1,42 @@
+import Link from "next/link";
+import { cities } from "@/lib/catalog.mjs";
+import { Suspense } from "react";
+import Collections from "./components/Collections";
 import Header from "./components/Header";
-import HeaderTwo from "./components/HeaderTwo";
 import SearchBanner from "./components/SearchBanner";
-import PromoBanners from "./components/PromoBanners";
 import HotelSection from "./components/HotelSection";
 import Footer from "./components/Footer";
-export default function Home() {
+
+async function HotelSearch({ searchParams }) {
+  const query = await searchParams;
+  const search = {
+    destination: typeof query.q === "string" ? query.q : "",
+    checkIn: typeof query.checkIn === "string" ? query.checkIn : "",
+    checkOut: typeof query.checkOut === "string" ? query.checkOut : "",
+    guests: /^[1-6]$/.test(query.guests) ? String(query.guests) : "1",
+  };
   return (
-    <main className="min-h-screen bg-white">
-
-      {/* Navigation Bar */}
-      <Header />
-      <HeaderTwo />
-      {/* Hero Section */}
-      <SearchBanner />
-      <PromoBanners />
-      <HotelSection />
-      {/* Popular Destinations */}
-      <section className="px-10 py-12">
-
-        <h2 className="mb-6 text-2xl font-bold text-gray-800">
-          Explore Popular Destinations
-        </h2>
-
-        <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
-
-          {["Mumbai", "Delhi", "Bangalore", "Pune"].map(
-            (city) => (
-              <div
-                key={city}
-                className="rounded-xl border p-8 text-center
-                shadow-sm transition hover:shadow-lg"
-              >
-                <h3 className="text-xl font-semibold text-gray-800">
-                  {city}
-                </h3>
-                <p className="mt-2 text-sm text-gray-500">
-                  Explore hotels
-                </p>
-              </div>
-            )
-          )}
-
-        </div>
-
+    <>
+      <SearchBanner key={JSON.stringify(search)} {...search} />
+      <section className="mx-auto max-w-6xl px-5 pt-8"><h2 className="stay-title text-3xl">Popular destinations</h2>
+        <nav className="mt-4 flex flex-wrap gap-3">{cities.map(city=><Link key={city} className="rounded-full border bg-white px-4 py-2 text-teal-900" href={"/hotels?q="+encodeURIComponent(city)}>{city}</Link>)}</nav>
       </section>
+      <HotelSection key={search.destination} destination={search.destination} stay={search} />
+    </>
+  );
+}
+
+export default function Home({ searchParams }) {
+  return (
+    <>
+      <Header />
+      <main className="flex-1 bg-stone-50">
+        <Suspense fallback={<p className="p-8">Loading hotels…</p>}>
+          <HotelSearch searchParams={searchParams} />
+        </Suspense>
+        <Collections />
+      </main>
       <Footer />
-    </main>
+    </>
   );
 }

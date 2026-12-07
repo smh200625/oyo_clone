@@ -1,28 +1,28 @@
 
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
+import { authLimited } from "@/lib/login-limit";
 import User from "@/lib/models/User";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
 export async function POST(request) {
   try {
-    await connectDB();
+    const { email, password } = (await request.json().catch(() => null)) ?? {};
 
-    const { email, password } = await request.json();
-
-    if (!email || !password) {
+    if (typeof email !== "string" || !email.trim() || email.length > 254 ||
+        typeof password !== "string" || !password) {
       return NextResponse.json(
         { success: false, message: "Email and password are required." },
         { status: 400 }
       );
     }
 
+    if (await authLimited("login",email)) return Response.json({message:"Too many attempts. Try again later."},{status:429});
     const user = await User.findOne({
       email: email.toLowerCase().trim(),
     });
 
-    if (!user) {
+    if (!user || user.disabled) {
       return NextResponse.json(
         { success: false, message: "Invalid email or password." },
         { status: 401 }

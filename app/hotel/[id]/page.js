@@ -1,8 +1,16 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+
+import HotelGallery from "@/app/components/HotelGallery";
+import Link from "next/link";
+import {roomOptions} from "@/lib/rooms.mjs";
+import Reviews from "@/app/components/Reviews";
+import { Suspense, useEffect, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+
+import Header from "@/app/components/Header";
+import { hotelToday, stayNights } from "@/lib/stay";
 
 // Load Razorpay Checkout script
 function loadRazorpayScript() {
@@ -23,33 +31,36 @@ function loadRazorpayScript() {
   });
 }
 
-export default function HotelDetails() {
+export default function HotelPage() {
+  return (
+    <>
+      <Header />
+      <Suspense fallback={<p className="p-8">Loading hotel…</p>}>
+        <HotelDetails />
+      </Suspense>
+    </>
+  );
+}
+
+function HotelDetails() {
   const { id } = useParams();
   const router = useRouter();
-
+  const params = useSearchParams();
+  const [saved,setSaved] = useState("");
+  const [availability,setAvailability]=useState(null);
+  const [related,setRelated]=useState([]);
   const [hotel, setHotel] = useState(null);
+  const [mode, setMode] = useState("unavailable");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
-  const [guests, setGuests] = useState(1);
-
+  const [rooms,setRooms] = useState(Number(params.get("rooms")) || 1);
+  const [roomCategory,setRoomCategory] = useState(params.get("roomCategory")==="Family"?"Family":"Classic");
+  const [bookingError, setBookingError] = useState("");
   const [bookingLoading, setBookingLoading] = useState(false);
-  const [today, setToday] = useState("");
-
-  useEffect(() => {
-    const currentDate = new Date();
-
-    const localDate = new Date(
-      currentDate.getTime() -
-        currentDate.getTimezoneOffset() * 60000
-    )
-      .toISOString()
-      .split("T")[0];
-
-    setToday(localDate);
-  }, []);
+  const [checkIn, setCheckIn] = useState(params.get("checkIn") || "");
+  const [checkOut, setCheckOut] = useState(params.get("checkOut") || "");
+  const [guests, setGuests] = useState(Number(params.get("guests"))>=1 && Number(params.get("guests"))<=72 ? params.get("guests") : "1");
+  const today = hotelToday();
 
   useEffect(() => {
     async function fetchHotel() {
@@ -62,6 +73,8 @@ export default function HotelDetails() {
         }
 
         setHotel(data.hotel);
+        setRelated(data.related||[]);
+        setMode(data.paymentMode);
       } catch (err) {
         console.error("Hotel details error:", err);
         setError("Unable to load hotel details.");
@@ -75,157 +88,90 @@ export default function HotelDetails() {
     }
   }, [id]);
 
-  // Calculate number of nights
-  const nights =
-    checkIn &&
-    checkOut &&
-    new Date(checkOut) > new Date(checkIn)
-      ? Math.ceil(
-          (new Date(checkOut) - new Date(checkIn)) /
-            (1000 * 60 * 60 * 24)
-        )
-      : 0;
+  const nights = stayNights(checkIn, checkOut);
+  useEffect(()=>{
+    if(!id || !nights || nights>30 || checkIn<today)return;
+    const controller=new AbortController();
+    const params=new URLSearchParams({hotel:id,checkIn,checkOut});
+    fetch("/api/availability?"+params,{signal:controller.signal}).then(r=>r.json()).then(data=>{
+      if(!controller.signal.aborted)setAvailability({key:[id,checkIn,checkOut].join("/"),categories:data.categories||[]});
+    }).catch(()=>{});
+    return ()=>controller.abort();
+  },[id,checkIn,checkOut,nights,today]);
+  const currentAvailability=availability?.key===[id,checkIn,checkOut].join("/")?availability.categories.find(c=>c.name===roomCategory):null;
+  const category=hotel?roomOptions(hotel).find(room=>room.name===roomCategory):null;
+  const totalPrice = hotel ? Math.round(nights * rooms * (category.nightlyPaise/100) * 100) / 100 : 0;
 
-  const totalPrice = hotel ? nights * hotel.price : 0;
-
-  // Handle Razorpay payment
-  async function handleBooking(e) {
-    e.preventDefault();
-
-    if (!checkIn || !checkOut || !guests) {
-      alert("Please fill in all booking details.");
-      return;
-    }
-
-    if (nights <= 0) {
-      alert("Check-out date must be after check-in date.");
+  async function handleBooking(event) {
+    event.preventDefault();
+    if (bookingLoading) return;
+    setBookingError("");
+    if (!nights || checkIn < today) {
+      setBookingError("Choose a valid check-in and check-out.");
       return;
     }
 
     setBookingLoading(true);
-
+    let checkoutOpened = false;
     try {
-      // Step 1: Load Razorpay Checkout
-      const scriptLoaded = await loadRazorpayScript();
-
-      if (!scriptLoaded) {
-        alert("Unable to load Razorpay. Please check your internet connection.");
-        return;
-      }
-
-      // Step 2: Create an order on the server
-      const orderResponse = await fetch("/api/payments/create-order", {
+      const online = mode === "razorpay";
+      const response = await fetch(online ? "/api/payments/create-order" : "/api/bookings", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          hotelId: id,
-          checkIn,
-          checkOut,
-          guests: Number(guests),
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hotelId: id, checkIn, checkOut, rooms, roomCategory, guests: Number(guests) }),
       });
-
-      const orderData = await orderResponse.json();
-
-      if (orderResponse.status === 401) {
-        alert("Please login before booking a hotel.");
-        router.push("/login");
+      if (response.status === 401) {
+        const stay = new URLSearchParams({ checkIn, checkOut, guests, rooms, roomCategory });
+        router.push("/login?" + new URLSearchParams({ next: `/hotel/${id}?${stay}` }));
         return;
       }
 
-      if (!orderResponse.ok || !orderData.success) {
-        alert(orderData.message || "Unable to create payment order.");
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message || "Unable to reserve this room.");
+      if (!online) {
+        router.push("/my-bookings");
         return;
       }
+      if (!await loadRazorpayScript()) throw new Error("Unable to load online checkout. Please try again.");
 
-      // Step 3: Configure Razorpay Checkout
-      const options = {
-        key: orderData.keyId,
-        amount: orderData.amount,
-        currency: orderData.currency,
-        name: "OYO Clone",
-        description: `Booking at ${orderData.hotelName}`,
-        order_id: orderData.orderId,
-
-        handler: async function (paymentResponse) {
+      const checkout = new window.Razorpay({
+        key: data.keyId,
+        amount: data.amount,
+        currency: data.currency,
+        name: "StayRoute",
+        description: `Booking at ${data.hotelName}`,
+        order_id: data.orderId,
+        async handler(payment) {
           try {
-            // Step 4: Verify payment on the server
-            const verifyResponse = await fetch(
-              "/api/payments/verify-payment",
-              {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                  bookingId: orderData.bookingId,
-                  razorpay_order_id:
-                    paymentResponse.razorpay_order_id,
-                  razorpay_payment_id:
-                    paymentResponse.razorpay_payment_id,
-                  razorpay_signature:
-                    paymentResponse.razorpay_signature,
-                }),
-              }
-            );
-
-            const verifyData = await verifyResponse.json();
-
-            if (!verifyResponse.ok || !verifyData.success) {
-              alert(
-                verifyData.message ||
-                  "Payment verification failed. Please contact support."
-              );
-              return;
-            }
-
-            alert("Payment successful! Your hotel booking is confirmed.");
-
-            setCheckIn("");
-            setCheckOut("");
-            setGuests(1);
-
+            const verification = await fetch("/api/payments/verify-payment", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ...payment, bookingId: data.bookingId }),
+            });
+            const result = await verification.json();
+            if (!verification.ok || !result.success) throw new Error();
             router.push("/my-bookings");
-          } catch (err) {
-            console.error("Payment verification error:", err);
-            alert(
-              "Payment was completed, but verification could not be completed. Please check My Bookings before trying again."
-            );
+          } catch {
+            router.push("/my-bookings?confirmation=pending");
           }
         },
-
         modal: {
-          ondismiss: function () {
-            alert("Payment window closed. Your booking is not confirmed.");
+          ondismiss() {
+            setBookingLoading(false);
+            setBookingError("Checkout closed. You can try again when ready.");
           },
         },
-
-        theme: {
-          color: "#e11d48",
-        },
-      };
-
-      // Step 5: Open Razorpay Checkout
-      const razorpay = new window.Razorpay(options);
-
-      razorpay.on("payment.failed", function (response) {
-        console.error("Payment failed:", response.error);
-
-        alert(
-          response.error.description ||
-            "Payment failed. Please try again."
-        );
+        theme: { color: "#115e59" },
       });
-
-      razorpay.open();
-
-    } catch (err) {
-      console.error("Booking/payment error:", err);
-      alert("Unable to process payment. Please try again.");
+      checkout.on("payment.failed", () => {
+        setBookingError("Payment failed. Try again in checkout or close it to return.");
+      });
+      checkout.open();
+      checkoutOpened = true;
+    } catch (error) {
+      setBookingError(error.message || "Unable to complete checkout. Please try again.");
     } finally {
-      setBookingLoading(false);
+      if (!checkoutOpened) setBookingLoading(false);
     }
   }
 
@@ -264,18 +210,19 @@ export default function HotelDetails() {
           </span>
         </div>
 
+        <button className="mb-3 text-teal-800 underline" onClick={async ()=>{
+          try {
+            const response=await fetch("/api/profile",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"save",hotel:id})});
+            setSaved(response.ok?"Saved to your profile.":response.status===401?"Sign in to save this stay.":"Unable to save stay.");
+          } catch {setSaved("Unable to save stay.");}
+        }}>Save this stay</button><span role="status" className="ml-3">{saved}</span>
         {/* Hotel Image */}
         <div className="overflow-hidden rounded-2xl shadow-md">
-          <img
-            src={
-              hotel.images?.[0] ||
-              "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200"
-            }
-            alt={hotel.name}
-            className="h-72 w-full object-cover md:h-[450px]"
-          />
+          <HotelGallery hotel={hotel} />
         </div>
 
+        <Reviews hotel={id} />
+        {related.length>0 && <section className="my-5"><h2 className="text-xl font-semibold">More stays in {hotel.city}</h2><nav className="mt-3 flex flex-wrap gap-4">{related.map(h=><Link key={h._id} href={"/hotel/"+h._id+"?"+params} className="text-teal-800 underline">{h.name} · ₹{h.price}</Link>)}</nav></section>}
         {/* Hotel Information */}
         <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-3">
 
@@ -311,7 +258,7 @@ export default function HotelDetails() {
               Price per night
             </p>
 
-            <h2 className="mt-2 text-3xl font-bold text-red-600">
+            <h2 className="mt-2 text-3xl font-bold text-teal-800">
               ₹{hotel.price}
             </h2>
 
@@ -329,48 +276,52 @@ export default function HotelDetails() {
 
               {/* Check-in */}
               <div className="mb-4">
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                <label htmlFor="check-in" className="mb-2 block text-sm font-semibold text-gray-700">
                   Check-in Date
                 </label>
 
-                <input
+                <input id="check-in"
                   type="date"
                   value={checkIn}
                   min={today || undefined}
                   onChange={(e) => setCheckIn(e.target.value)}
                   required
-                  className="w-full rounded-lg border border-gray-300 px-3 py-3 outline-none focus:border-red-500"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-3 outline-none focus:border-teal-700"
                 />
               </div>
 
               {/* Check-out */}
               <div className="mb-4">
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                <label htmlFor="check-out" className="mb-2 block text-sm font-semibold text-gray-700">
                   Check-out Date
                 </label>
 
-                <input
+                <input id="check-out"
                   type="date"
                   value={checkOut}
                   min={checkIn || today || undefined}
                   onChange={(e) => setCheckOut(e.target.value)}
                   required
-                  className="w-full rounded-lg border border-gray-300 px-3 py-3 outline-none focus:border-red-500"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-3 outline-none focus:border-teal-700"
                 />
               </div>
 
+              <label className="mb-4 block">Room category<select className="block w-full rounded border p-3" value={roomCategory} onChange={e=>setRoomCategory(e.target.value)}><option>Classic</option><option>Family</option></select></label>
+              <label className="mb-4 block">Rooms<input className="block w-full rounded border p-3" type="number" min="1" max="6" required value={rooms} onChange={e=>setRooms(Number(e.target.value))} /></label>
+              {currentAvailability && <p className="mb-3 text-sm">{currentAvailability.available} rooms available · sleeps {currentAvailability.capacity} per room</p>}
+              <p className="mb-4 text-sm">Cancel through the check-in date. Online refunds require review.</p>
               {/* Guests */}
               <div className="mb-5">
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                <label htmlFor="guests" className="mb-2 block text-sm font-semibold text-gray-700">
                   Number of Guests
                 </label>
 
-                <select
+                <select id="guests"
                   value={guests}
                   onChange={(e) => setGuests(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-3 outline-none focus:border-red-500"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-3 outline-none focus:border-teal-700"
                 >
-                  {[1, 2, 3, 4, 5, 6].map((number) => (
+                  {Array.from({length:Math.max(1,rooms)*category.capacity},(_,i)=>i+1).map((number) => (
                     <option key={number} value={number}>
                       {number} {number === 1 ? "Guest" : "Guests"}
                     </option>
@@ -383,7 +334,7 @@ export default function HotelDetails() {
                 <div className="mb-5 rounded-lg bg-gray-50 p-4">
                   <div className="flex justify-between text-sm text-gray-600">
                     <span>
-                      ₹{hotel.price} × {nights} nights
+                      ₹{category.nightlyPaise/100} × {rooms} room(s) × {nights} nights
                     </span>
 
                     <span>₹{totalPrice}</span>
@@ -394,26 +345,30 @@ export default function HotelDetails() {
                   <div className="flex justify-between font-bold text-gray-800">
                     <span>Total Amount</span>
 
-                    <span className="text-red-600">
+                    <span className="text-teal-800">
                       ₹{totalPrice}
                     </span>
                   </div>
                 </div>
               )}
 
+              {bookingError && <p role="alert" className="mb-3 text-sm text-red-700">{bookingError}</p>}
+
               {/* Payment Button */}
               <button
                 type="submit"
-                disabled={bookingLoading || !today}
-                className="w-full rounded-lg bg-red-600 py-3 font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={bookingLoading || mode === "unavailable"}
+                className="w-full rounded-lg bg-teal-800 py-3 font-semibold text-white transition hover:bg-teal-950 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {bookingLoading
                   ? "Processing..."
-                  : "Proceed to Payment"}
+                  : mode === "property" ? "Reserve and pay at property" : "Proceed to payment"}
               </button>
 
               <p className="mt-3 text-center text-xs text-gray-500">
-                Secure payment powered by Razorpay
+                {mode === "razorpay" && "Online payment via Razorpay"}
+                {mode === "property" && "Payment is due at the property."}
+                {mode === "unavailable" && "Bookings are currently unavailable."}
               </p>
 
             </form>

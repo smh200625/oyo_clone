@@ -3,8 +3,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 export default function Header() {
+  const router = useRouter();
+  const [message,setMessage]=useState("");
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -37,13 +40,14 @@ export default function Header() {
 
       if (response.ok && data.success) {
         setUser(null);
-        window.location.href = "/";
+        router.replace("/");
+        router.refresh();
       } else {
-        alert("Logout failed. Please try again.");
+        setMessage("Logout failed. Please try again.");
       }
     } catch (error) {
       console.error("Logout error:", error);
-      alert("Unable to logout. Please try again.");
+      setMessage("Unable to logout. Please try again.");
     }
   }
 
@@ -52,30 +56,23 @@ export default function Header() {
 
       {/* Logo */}
       <Link href="/">
-        <h1 className="text-3xl font-bold text-red-600">
-          OYO
-        </h1>
+        <span className="text-2xl font-bold tracking-tight text-teal-900">StayRoute</span>
       </Link>
 
       {/* Navigation */}
       <nav className="flex flex-wrap items-center gap-6 text-gray-700">
-
-        <div className="cursor-pointer hover:text-red-600">
-          Become a Member
-        </div>
-
-        <div className="cursor-pointer hover:text-red-600">
-          List Your Property
-        </div>
+        <Link href="/demo" className="font-medium text-teal-800">Try demo</Link>
 
         {!loading && (
           user ? (
             <div className="flex flex-wrap items-center gap-5">
 
+              <Link href="/profile">Profile & saved stays</Link>
+              {user.role === "admin" && <Link href="/admin">Administration</Link>}
               {/* My Bookings */}
               <Link
                 href="/my-bookings"
-                className="font-medium hover:text-red-600"
+                className="font-medium hover:text-teal-800"
               >
                 My Bookings
               </Link>
@@ -88,7 +85,7 @@ export default function Header() {
               {/* Logout */}
               <button
                 onClick={handleLogout}
-                className="cursor-pointer hover:text-red-600"
+                className="cursor-pointer hover:text-teal-800"
               >
                 Logout
               </button>
@@ -97,7 +94,7 @@ export default function Header() {
           ) : (
             <Link
               href="/login"
-              className="cursor-pointer hover:text-red-600"
+              className="cursor-pointer hover:text-teal-800"
             >
               Login / Signup
             </Link>
@@ -105,6 +102,7 @@ export default function Header() {
         )}
 
       </nav>
+      {message && <p role="alert">{message}</p>}
     </header>
   );
 }
