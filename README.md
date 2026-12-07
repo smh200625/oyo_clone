@@ -1,4 +1,13 @@
 # StayRoute
+## 🌐 Live Demo
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Visit_StayRoute-00897B?style=for-the-badge&logo=vercel)](https://stayroute-lake.vercel.app)
+
+**Website:** https://stayroute-lake.vercel.app
+
+Explore hotels, discover nearby stays using GPS,
+view interactive maps, and experience the hotel
+booking workflow through demo mode.
 
 [Demo access](#demo-access) · [Screenshots](docs/screenshots/) · [Features](#features) · [Architecture](docs/ARCHITECTURE.md) · [API documentation](docs/API.md) · [Installation](#installation)
 
