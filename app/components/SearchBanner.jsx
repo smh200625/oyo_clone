@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { cities } from "@/lib/catalog.mjs";
 import { useRouter } from "next/navigation";
 import { hotelToday, stayNights, stayParams } from "@/lib/stay";
 
@@ -22,7 +23,7 @@ export default function SearchBanner({ destination = "", checkIn = "", checkOut 
     const destination = form.get("destination").trim();
     if (destination) params.set("q", destination);
     setError("");
-    router.push("/?" + params + "#hotels");
+    router.push("/hotels?" + params + "#hotels");
   }
 
   return (
@@ -33,7 +34,8 @@ export default function SearchBanner({ destination = "", checkIn = "", checkOut 
         <form onSubmit={search} className="mt-10 grid items-end gap-4 rounded-2xl bg-white p-5 text-slate-800 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_0.8fr_auto]">
           <label className="grid gap-1 text-sm font-medium">
             Destination
-            <input className={field} name="destination" maxLength={80} defaultValue={destination} placeholder="City, area or hotel" />
+            <input className={field} list="destinations" name="destination" maxLength={80} defaultValue={destination} placeholder="City, area or hotel" />
+            <datalist id="destinations">{cities.map(city => <option key={city} value={city} />)}</datalist>
           </label>
           <label className="grid gap-1 text-sm font-medium">
             Check-in
