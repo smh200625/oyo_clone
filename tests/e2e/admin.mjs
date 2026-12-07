@@ -18,7 +18,13 @@ try{
  await page.getByText("Add a hotel",{exact:true}).click();
  const form=page.locator("details[open] form").first();
  for(const [key,value] of Object.entries({name:"Portfolio Guest House",city:"Pune",address:"Pune, India",description:"Fictional test listing",price:"1990"}))await form.locator('[name="'+key+'"]').fill(value);
+ await form.getByRole("button",{name:"Open location editor"}).click();
+ await form.locator(".leaflet-container").waitFor();
+ await form.locator(".leaflet-container").click({position:{x:120,y:110}});
+ await form.getByTitle("Property location").waitFor();
  await form.getByRole("button",{name:"Confirm new listing"}).click();
  await page.getByText("Listing saved.",{exact:true}).waitFor();
+ const stored=await mongoose.connection.collection("hotels").findOne({name:"Portfolio Guest House"});
+ if(stored.location?.type!=="Point" || stored.location.coordinates.length!==2)throw new Error("Map-picked coordinates were not persisted.");
  console.log("PASS authenticated admin dashboard and hotel creation");
 }finally{await browser.close();await mongoose.disconnect();}

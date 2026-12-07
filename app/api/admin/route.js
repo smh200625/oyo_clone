@@ -16,7 +16,7 @@ export async function GET(request) {
   const state=request.nextUrl.searchParams.get("status");
   const bookingFilter=["confirmed","pending","expired","cancelled"].includes(state)?{status:state}:{};
   const today=new Date(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date()));
-  const [customers,hotels,counts,recent,accounts,rooms,occupied,trends,refunds]=await Promise.all([User.countDocuments(),Hotel.find().sort({name:1}).limit(100).select("name inventory price city isAvailable address description facilities images roomTypes"),
+  const [customers,hotels,counts,recent,accounts,rooms,occupied,trends,refunds]=await Promise.all([User.countDocuments(),Hotel.find().sort({name:1}).limit(100).select("name inventory price city isAvailable address description facilities images roomTypes location"),
     Booking.aggregate([{$group:{_id:"$status",count:{$sum:1},paid:{$sum:{$cond:[{$and:[{$eq:["$paymentStatus","paid"]},{$ne:["$simulated",true]},{$eq:["$paymentMethod","razorpay"]}]},"$totalPrice",0]}}}}]),
     Booking.find(bookingFilter).sort({_id:-1}).limit(30).select("propertyName status totalPrice paymentStatus refundStatus createdAt user").populate("user","name email").lean(),
     User.find(customerFilter).select("name email role disabled").sort({_id:-1}).limit(30).lean(),

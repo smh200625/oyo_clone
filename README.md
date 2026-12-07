@@ -65,3 +65,9 @@ flowchart TD
 See the [implementation report](docs/IMPLEMENTATION_STATUS.md), [schema](docs/DATABASE.md), [security boundaries](docs/SECURITY.md), [case study](docs/CASE_STUDY.md), [test instructions](docs/TESTING.md), [demo script](docs/DEMO_SCRIPT.md) and [interview guide](docs/INTERVIEW_GUIDE.md).
 
 Suggested GitHub description: Full-stack hotel booking portfolio with date-based inventory, isolated recruiter demos and test-mode payment reconciliation. Suggested topics: nextjs, mongodb, hotel-booking, razorpay, playwright.
+
+### GPS and nearby discovery
+
+Choose **Hotels near me** from the navigation. Share your location once or select one of ten cities manually. Choose a 1–50 km radius, filter by dates, rooms, price, rating or amenities, and switch between the list and clustered price map. The same page of properties appears in both views. **Search this area** uses the visible viewport and selected radius around its center.
+
+Run `npm run seed` after updating. It backfills missing map pins only for the known fictional catalog entries. Their positions are illustrative. Administrators can set a verified location for other listings using the address search or draggable pin. GPS requires HTTPS or localhost and browser permission.

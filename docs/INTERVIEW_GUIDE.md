@@ -40,3 +40,11 @@
 | What requires external verification? | The deployed Atlas network path and end-to-end merchant sandbox transactions. |
 
 **Resume bullet.** Built an end-to-end Next.js hotel booking app with MongoDB-backed search, atomic room-night allocation, role-checked administration and automated browser regression tests.
+
+### Location discovery questions
+
+- **Why longitude first?** GeoJSON uses longitude followed by latitude. The Leaflet adapter reverses that pair only when constructing a map position.
+- **Why use $geoNear?** It uses a spherical index to find candidates within metres of the chosen origin and returns distances for display. Date-specific inventory and pagination follow that stage.
+- **How is position privacy handled?** Browser geolocation runs on explicit request. There is no watch, location history, location cookie or location-bearing page URL. Reverse geocoding receives a rounded coordinate.
+- **How do map and list stay synchronized?** Both render the same server result page. Selecting a list marker expands its cluster and opens the corresponding property preview.
+- **What does distance mean?** It is geographic straight-line distance. Driving directions and travel times are delegated to the map navigation provider.

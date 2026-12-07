@@ -34,3 +34,4 @@ jobs:
           node tests/e2e/booking.mjs
           node tests/e2e/demo.mjs
           node tests/e2e/admin.mjs
+          node tests/e2e/location.mjs

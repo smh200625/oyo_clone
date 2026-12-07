@@ -3,6 +3,7 @@
 
 
 import HotelGallery from "@/app/components/HotelGallery";
+import PropertyMap from "@/app/components/PropertyMap";
 import Link from "next/link";
 import {roomOptions} from "@/lib/rooms.mjs";
 import Reviews from "@/app/components/Reviews";
@@ -221,6 +222,7 @@ function HotelDetails() {
           <HotelGallery hotel={hotel} />
         </div>
 
+        <PropertyMap key={hotel._id} hotel={hotel} />
         <Reviews hotel={id} />
         {related.length>0 && <section className="my-5"><h2 className="text-xl font-semibold">More stays in {hotel.city}</h2><nav className="mt-3 flex flex-wrap gap-4">{related.map(h=><Link key={h._id} href={"/hotel/"+h._id+"?"+params} className="text-teal-800 underline">{h.name} · ₹{h.price}</Link>)}</nav></section>}
         {/* Hotel Information */}

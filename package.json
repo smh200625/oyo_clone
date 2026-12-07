@@ -13,6 +13,8 @@
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "jsonwebtoken": "^9.0.3",
+    "leaflet": "^1.9.4",
+    "leaflet.markercluster": "^2.0.0",
     "mongoose": "^9.13.2",
     "next": "16.5.0",
     "razorpay": "^2.9.8",
